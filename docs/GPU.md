@@ -59,6 +59,22 @@ runner does run seeds in parallel, and vLLM batches them).
 If the connection drops, re-run the same command: runs resume from their logs,
 and every completed call is replayed from `results/cache/` without the GPU.
 
+## 4b. Throughput check before Phase 2 (about 5 min)
+
+The Phase 2 budget depends on how many calls per minute the server handles
+when many runs play at once. Phase 1 measured about 41 calls/min with 5 runs
+in parallel. Measure it at 30 runs (seeds 100-129, kept apart from real runs):
+
+```bash
+time python -m src.run configs/single_agent.yaml --backend configs/backend_vllm.yaml \
+    --seeds $(seq 100 129) --periods 10 --tag throughput
+```
+
+That is 600 calls: calls/min = 600 / minutes taken. Phase 2 needs about
+29,000 calls for all five cells, 21,800 without the cheap-talk control, and
+10,900 for the two same-model cells only. If it does not fit the budget,
+cells are dropped in the order fixed in `PREREGISTRATION.md`.
+
 ## 5. Bring the results back, then stop the machine
 
 ```bash
