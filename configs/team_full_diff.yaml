@@ -1,5 +1,5 @@
 name: team_full_diff
 firms:
-  - {architecture: team, communication: full, model: model_x}
-  - {architecture: team, communication: full, model: model_y}
+  - {architecture: team, communication: full, model: x}
+  - {architecture: team, communication: full, model: y}
 cross_firm_talk: false

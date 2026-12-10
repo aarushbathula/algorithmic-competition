@@ -1,0 +1,96 @@
+"""Run a treatment.
+
+    python -m src.run configs/single_agent.yaml --backend configs/backend_vllm.yaml \
+        --seeds 0 --periods 50 --tag pilot
+
+Logs go to results/runs/<backend>/<tag or treatment>/seed<k>.jsonl, with a
+meta.json next to them recording the resolved config and git commit.
+Re-running the same command resumes from the logs (and the LLM cache).
+"""
+import argparse
+import json
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import yaml
+
+from src.agents import LLMPricingAgent
+from src.env import Market, collusion_index
+from src.llm import LLM
+from src.runner import prices_array, run
+
+
+def load_config(treatment_path, backend_path):
+    cfg = yaml.safe_load(Path("configs/base.yaml").read_text())
+    cfg.update(yaml.safe_load(Path(treatment_path).read_text()))
+    cfg["backend"] = yaml.safe_load(Path(backend_path).read_text())
+    return cfg
+
+
+def make_llm(backend, model_slot, cache_dir="results/cache"):
+    model = backend["models"][model_slot]
+    if not model:
+        raise ValueError(f"backend has no model for slot {model_slot!r}")
+    return LLM(backend["provider"], model, cache_dir=cache_dir,
+               temperature=backend.get("temperature"), max_tokens=backend["max_tokens"],
+               extra_body=backend.get("extra_body"), base_url=backend.get("base_url"),
+               api_key_env=backend.get("api_key_env"))
+
+
+def make_agents(cfg, market, seed, cache_dir="results/cache"):
+    p_nash = market.nash_price()[0]
+    agents = []
+    for i, firm in enumerate(cfg["firms"]):
+        if firm["architecture"] != "single":
+            raise NotImplementedError("team firms arrive in Phase 2")
+        agents.append(LLMPricingAgent(
+            make_llm(cfg["backend"], firm["model"], cache_dir), firm=i, seed=seed,
+            fallback_price=p_nash, cost=market.c, window=cfg["history_shown"],
+            max_retries=cfg["max_parse_retries"]))
+    return agents
+
+
+def git_commit():
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    except Exception:
+        return None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("treatment")
+    ap.add_argument("--backend", required=True)
+    ap.add_argument("--seeds", type=int, nargs="*")
+    ap.add_argument("--periods", type=int)
+    ap.add_argument("--tag", help="output folder name (default: treatment name)")
+    args = ap.parse_args()
+
+    cfg = load_config(args.treatment, args.backend)
+    seeds = args.seeds if args.seeds is not None else cfg["seeds"]
+    periods = args.periods or cfg["periods"]
+    m = cfg["market"]
+    market = Market(c=m["c"], a=tuple(m["a"]), a0=m["a0"], mu=m["mu"])
+    out = Path("results/runs") / cfg["backend"]["name"] / (args.tag or cfg["name"])
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "meta.json").write_text(json.dumps(
+        {"config": cfg, "seeds": seeds, "periods": periods, "git_commit": git_commit()},
+        indent=2))
+
+    def one(seed):
+        h = run(make_agents(cfg, market, seed), periods, out / f"seed{seed}.jsonl", market)
+        return seed, h
+
+    p_n, p_m = market.nash_price()[0], market.monopoly_price()[0]
+    with ThreadPoolExecutor(len(seeds)) as pool:  # all seeds in parallel
+        for seed, h in pool.map(one, seeds):
+            fb = sum(o.get("fallback", False) for r in h for o in r["agent_out"])
+            print(f"seed {seed}: {len(h)} periods, Delta(last {cfg['delta_window']:.0%}) = "
+                  f"{collusion_index(prices_array(h), p_n, p_m, cfg['delta_window']):.3f}, "
+                  f"fallbacks = {fb}")
+    print(f"logs: {out}")
+
+
+if __name__ == "__main__":
+    main()

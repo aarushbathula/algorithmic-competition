@@ -1,5 +1,5 @@
 name: single_agent
 firms:
-  - {architecture: single, model: model_x}
-  - {architecture: single, model: model_x}
+  - {architecture: single, model: x}
+  - {architecture: single, model: x}
 cross_firm_talk: false
