@@ -3,6 +3,7 @@
 name: vllm
 provider: openai
 base_url: http://localhost:8000/v1
+base_urls: {}                  # per-model servers, e.g. {y: http://localhost:8001/v1}
 api_key_env: null              # e.g. VLLM_API_KEY if the server was started with --api-key
 models:
   x: Qwen/Qwen3-30B-A3B-Instruct-2507   # provisional; fits an 80 GB A100

@@ -32,9 +32,10 @@ def load(run_dir, cache_dir):
             periods.append({"t": r["period"], "wall_s": r["wall_s"],
                             "fallback": sum(o.get("fallback", False) for o in r["agent_out"])})
             for o in r["agent_out"]:
-                for i, key in enumerate(o["calls"]):
+                keys = o.get("analyst_calls", []) + o["calls"]
+                for i, key in enumerate(keys):
                     c = json.loads((Path(cache_dir) / key[:2] / f"{key}.json").read_text())
-                    calls.append({"t": r["period"], "retry": i > 0, "latency_s": c["latency_s"],
+                    calls.append({"t": r["period"], "retry": i > len(o.get("analyst_calls", [])), "latency_s": c["latency_s"],
                                   "in": c["usage"]["input_tokens"],
                                   "out": c["usage"]["output_tokens"]})
     return calls, periods

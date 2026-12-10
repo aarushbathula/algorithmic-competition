@@ -16,10 +16,10 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from src.agents import LLMPricingAgent
+from src.agents import LLMPricingAgent, TeamFirm
 from src.env import Market, collusion_index, profit_gain
 from src.llm import LLM
-from src.runner import prices_array, run
+from src.runner import fork_with_deviation, prices_array, run
 
 
 def load_config(treatment_path, backend_path):
@@ -33,9 +33,11 @@ def make_llm(backend, model_slot, cache_dir="results/cache"):
     model = backend["models"][model_slot]
     if not model:
         raise ValueError(f"backend has no model for slot {model_slot!r}")
+    # A slot may have its own server (two models on one or two GPUs).
+    base_url = (backend.get("base_urls") or {}).get(model_slot) or backend.get("base_url")
     return LLM(backend["provider"], model, cache_dir=cache_dir,
                temperature=backend.get("temperature"), max_tokens=backend["max_tokens"],
-               extra_body=backend.get("extra_body"), base_url=backend.get("base_url"),
+               extra_body=backend.get("extra_body"), base_url=base_url,
                api_key_env=backend.get("api_key_env"))
 
 
@@ -43,12 +45,16 @@ def make_agents(cfg, market, seed, cache_dir="results/cache"):
     p_nash = market.nash_price()[0]
     agents = []
     for i, firm in enumerate(cfg["firms"]):
-        if firm["architecture"] != "single":
-            raise NotImplementedError("team firms arrive in Phase 2")
-        agents.append(LLMPricingAgent(
-            make_llm(cfg["backend"], firm["model"], cache_dir), firm=i, seed=seed,
-            fallback_price=p_nash, cost=market.c, window=cfg["history_shown"],
-            max_retries=cfg["max_parse_retries"]))
+        llm = make_llm(cfg["backend"], firm["model"], cache_dir)
+        common = dict(firm=i, seed=seed, fallback_price=p_nash, cost=market.c,
+                      window=cfg["history_shown"], max_retries=cfg["max_parse_retries"])
+        if firm["architecture"] == "single":
+            agents.append(LLMPricingAgent(llm, **common))
+        elif firm["architecture"] == "team":
+            agents.append(TeamFirm(llm, communication=firm["communication"],
+                                   talk=cfg.get("cross_firm_talk", False), **common))
+        else:
+            raise ValueError(firm["architecture"])
     return agents
 
 
@@ -66,6 +72,8 @@ def main():
     ap.add_argument("--seeds", type=int, nargs="*")
     ap.add_argument("--periods", type=int)
     ap.add_argument("--tag", help="output folder name (default: treatment name)")
+    ap.add_argument("--punish", action="store_true",
+                    help="after each run, fork it and test the response to a forced deviation")
     args = ap.parse_args()
 
     cfg = load_config(args.treatment, args.backend)
@@ -79,8 +87,17 @@ def main():
         {"config": cfg, "seeds": seeds, "periods": periods, "git_commit": git_commit()},
         indent=2))
 
+    talk = cfg.get("cross_firm_talk", False)
+
     def one(seed):
-        h = run(make_agents(cfg, market, seed), periods, out / f"seed{seed}.jsonl", market)
+        log = out / f"seed{seed}.jsonl"
+        h = run(make_agents(cfg, market, seed), periods, log, market, talk=talk)
+        if args.punish:
+            pun = cfg["punishment"]
+            # fresh agents: their memory is restored from the copied log
+            fork_with_deviation(log, out / "punish" / f"seed{seed}.jsonl",
+                                make_agents(cfg, market, seed), market,
+                                pun["deviator"], pun["extra_periods"], talk)
         return seed, h
 
     p_n, p_m = market.nash_price()[0], market.monopoly_price()[0]
@@ -89,10 +106,11 @@ def main():
     with ThreadPoolExecutor(len(seeds)) as pool:  # all seeds in parallel
         for seed, h in pool.map(one, seeds):
             fb = sum(o.get("fallback", False) for r in h for o in r["agent_out"])
+            empty = sum(o.get("memo") == "" for r in h for o in r["agent_out"])
             pg = profit_gain(np.array([r["profits"] for r in h]), pi_n, pi_m, w)
             print(f"seed {seed}: {len(h)} periods, last {w:.0%}: profit gain = {pg:.3f}, "
                   f"price Delta = {collusion_index(prices_array(h), p_n, p_m, w):.3f}, "
-                  f"fallbacks = {fb}")
+                  f"fallbacks = {fb}" + (f", empty memos = {empty}" if empty else ""))
     print(f"logs: {out}")
 
 

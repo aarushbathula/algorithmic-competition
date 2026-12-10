@@ -108,7 +108,8 @@ class MockVLLM(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         MockVLLM.requests.append({"path": self.path, "body": body})
         price = 1.5 + (body["seed"] % 50) / 100
-        content = f"<think>hmm</think><notes>plan {body['seed']}</notes><price>{price:.2f}</price>"
+        content = (f"<think>hmm</think><memo>memo {body['seed']}</memo>"
+                   f"<notes>plan {body['seed']}</notes><price>{price:.2f}</price>")
         out = {"choices": [{"message": {"content": content}}],
                "usage": {"prompt_tokens": 100 + len(body["messages"][1]["content"]) // 4,
                          "completion_tokens": 30}}
@@ -167,3 +168,18 @@ def test_end_to_end_cli_against_mock_vllm(tmp_path, mock_server):
     assert r["projection_by_cell"]["team_full_same"]["calls"] == 15 * 4 * 121
     assert r["projection_phase2_all_cells"]["runs"] == 75
     assert "gpu_usd_phase2" in r
+
+    # Phase 2 cell with the punishment fork: 3 periods + 1 forced + 20 free.
+    n0 = len(MockVLLM.requests)
+    cmd2 = [sys.executable, "-m", "src.run", "configs/team_full_same.yaml",
+            "--backend", "configs/backend_test.yaml", "--seeds", "0", "--periods", "3",
+            "--tag", "team", "--punish"]
+    out3 = subprocess.run(cmd2, cwd=work, env=env, capture_output=True, text=True)
+    assert out3.returncode == 0, out3.stderr
+    assert "empty memos" not in out3.stdout
+    assert len(MockVLLM.requests) - n0 == 4 * (3 + 1 + 20)
+    main = (work / "results/runs/vllm/team/seed0.jsonl").read_text().splitlines()
+    fork = [json.loads(l) for l in (work / "results/runs/vllm/team/punish/seed0.jsonl")
+            .read_text().splitlines()]
+    assert len(main) == 3 and len(fork) == 24 and fork[3]["forced"] and not fork[4]["forced"]
+    assert fork[2]["agent_out"][0]["memo"].startswith("memo ")
