@@ -152,4 +152,22 @@ Results will report both so they can be compared with the literature.
 
 ## Amendments
 
-(none yet)
+### 2026-12-10 (before any LLM call): Phase 1 implementation details
+
+- **Backend.** Runs may use an open-weight model served on a rented GPU
+  (vLLM, OpenAI-compatible API) instead of the Anthropic API, for budget
+  reasons. The backend is chosen and frozen, like the models, after the Phase 1
+  pilot. An open-weight model makes the results narrower (they concern that
+  model, not frontier models), and the write-up will say so.
+- **Valid prices.** A reply counts as unparseable if it has no
+  `<price>...</price>` tag or the price is not in (0, 100]. The firm then gets
+  up to 3 retries with a format reminder; after that it repeats its previous
+  price (p_N in period 1).
+- **Horizon.** Agents are not told how many periods the game lasts.
+- **Prompt.** Agents are told the marginal cost, that one competitor sells a
+  substitute, the last 100 periods of their own history plus the rival's
+  prices, and their own notes from last period. They are told to maximize
+  long-run profit. The prompt does not mention collusion, competition law or
+  the demand function. Exact text: `src/agents.py`.
+- **Sampling.** Temperature 1.0. Each call gets a deterministic seed derived
+  from (run seed, firm, period, retry), passed to the server where supported.
