@@ -59,21 +59,49 @@ runner does run seeds in parallel, and vLLM batches them).
 If the connection drops, re-run the same command: runs resume from their logs,
 and every completed call is replayed from `results/cache/` without the GPU.
 
-## 4b. Throughput check before Phase 2 (about 5 min)
+## 4b. Phase 2: throughput and smoke check first (about 5-10 min)
 
 The Phase 2 budget depends on how many calls per minute the server handles
-when many runs play at once. Phase 1 measured about 41 calls/min with 5 runs
-in parallel. Measure it at 30 runs (seeds 100-129, kept apart from real runs):
+when many runs play at once (Phase 1: about 41 calls/min with 5 runs). This
+also checks that the team prompts parse. Seeds 100-129 are throwaway runs:
 
 ```bash
-time python -m src.run configs/single_agent.yaml --backend configs/backend_vllm.yaml \
+time python -m src.run configs/team_full_same.yaml --backend configs/backend_vllm.yaml \
     --seeds $(seq 100 129) --periods 10 --tag throughput
 ```
 
-That is 600 calls: calls/min = 600 / minutes taken. Phase 2 needs about
-29,000 calls for all five cells, 21,800 without the cheap-talk control, and
-10,900 for the two same-model cells only. If it does not fit the budget,
-cells are dropped in the order fixed in `PREREGISTRATION.md`.
+That is 1,200 calls (30 runs x 10 periods x analyst + manager for 2 firms):
+calls/min = 1200 / minutes taken. Every line should say `fallbacks = 0` and
+no `empty memos`. Phase 2 needs about 29,000 calls for all five cells,
+21,800 without the cheap-talk control, and 10,900 for the two same-model cells
+only (hours = calls / calls-per-min / 60). Decide which cells fit **before**
+starting Phase 2, dropping cells in the order fixed in `PREREGISTRATION.md`,
+and note the decision (send it to me and I will add the amendment).
+
+## 4c. Phase 2 runs
+
+Run the chosen cells at the same time, so vLLM can batch all of them, inside
+tmux or with nohup so a dropped connection does not stop them:
+
+```bash
+for c in team_none_same team_full_same; do
+  nohup python -m src.run configs/$c.yaml --backend configs/backend_vllm.yaml --punish \
+      > results/$c.log 2>&1 &
+done
+wait; tail -n 16 results/team_*.log
+```
+
+Add `team_none_diff team_full_diff` and `control_cheaptalk` to the list if
+they fit. Each cell is 15 seeds x 100 periods, then a punishment fork per seed
+(`results/runs/vllm/<cell>/punish/`). If anything stops, run the same
+command again: it resumes.
+
+**Different-model cells need a second model running at the same time.** The
+default model X (Qwen3-30B-A3B, about 61 GB in bf16) leaves too little room on
+one 80 GB A100 for a second server, so these cells need either a second GPU or
+a quantized X (which would no longer be the Phase 1 model). Set the model in
+`models.y` and its server in `base_urls: {y: http://localhost:8001/v1}` in
+`configs/backend_vllm.yaml`.
 
 ## 5. Bring the results back, then stop the machine
 

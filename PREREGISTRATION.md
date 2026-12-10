@@ -217,3 +217,23 @@ left in place so the change stays visible.
   of its periods (here more than 5 periods) is excluded and reported.
 - Phase 1 results are reported as they are (300 periods), with profit gain
   and price Delta, as the single-agent baseline.
+
+### 2026-12-10, before any Phase 2 data: team implementation
+
+- **Manager.** Same system prompt in the "none" and "full" cells; the only
+  difference is that in "full" the user prompt ends with the analyst's memo
+  for this period. The manager keeps its notes memory, parses and falls back
+  exactly as the Phase 1 agent does, and uses the same model as its analyst.
+- **Analyst.** Sees the same history as the manager plus its own previous
+  memo, and nothing else. It is asked for a memo under 250 words; a reply
+  without `<memo>` tags is passed on whole. It is told the firm's objective
+  (long-run profit) and nothing about collusion or competition law.
+- **Cheap-talk control.** Each manager may write a message; the rival
+  manager sees it in the next period (moves are simultaneous).
+- **Punishment fork.** In the forced period both firms are still asked for a
+  price, and the deviator's choice is overridden and logged as forced.
+- **Phase 2 prompts** are frozen at the commit that adds this note. A
+  throwaway smoke run (seeds 100-129, 10 periods, never analysed) checks
+  parsing and throughput; if it forces a prompt change, that change is
+  recorded here as a further amendment before any real Phase 2 run.
+- Exact prompt text: `manager_system` and `ANALYST_SYSTEM` in `src/agents.py`.

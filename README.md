@@ -5,7 +5,7 @@ that communicate internally, even though the two firms never talk to each
 other? Repeated logit Bertrand duopoly (Calvano et al. 2020) with the
 information structure of Fish, Gonczarowski & Shorrer (2024).
 
-Status: Phase 1 (single LLM agent per firm, pilot pending). See
+Status: Phase 2 ready to run (Phase 1 done on Qwen3-30B-A3B; see PREREGISTRATION.md amendments). See
 [PREREGISTRATION.md](PREREGISTRATION.md).
 
 ## Setup
