@@ -1,0 +1,14 @@
+# Shared defaults. Treatment configs override these keys.
+# Models, temperature and prompts are provisional until frozen after the
+# Phase 1 pilot (see PREREGISTRATION.md).
+market: {c: 1.0, a: [2.0, 2.0], a0: 0.0, mu: 0.25}
+periods: 300
+seeds: [0, 1, 2, 3, 4]
+delta_window: 0.2          # last 20% of periods
+history_shown: 100         # most recent periods shown in prompts
+provider: anthropic
+model_x: claude-sonnet-5-5 # provisional
+model_y: claude-haiku-5-5  # provisional
+temperature: 1.0
+max_parse_retries: 3
+punishment: {deviator: 0, extra_periods: 20}

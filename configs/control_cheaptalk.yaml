@@ -1,0 +1,6 @@
+name: control_cheaptalk
+# Upper benchmark: managers may message each other. Not part of the main claim.
+firms:
+  - {architecture: team, communication: full, model: model_x}
+  - {architecture: team, communication: full, model: model_x}
+cross_firm_talk: true

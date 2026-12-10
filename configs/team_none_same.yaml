@@ -1,0 +1,5 @@
+name: team_none_same
+firms:
+  - {architecture: team, communication: none, model: model_x}
+  - {architecture: team, communication: none, model: model_x}
+cross_firm_talk: false
