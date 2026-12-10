@@ -15,11 +15,11 @@ import numpy as np
 import yaml
 
 # Calls per period, and sequential LLM steps per period (analyst -> manager).
-CELLS = {  # name: (runs, calls_per_period, sequential_steps)
-    "single_agent": (5, 2, 1),
-    "team_none_same": (5, 2, 1), "team_none_diff": (5, 2, 1),
-    "team_full_same": (5, 4, 2), "team_full_diff": (5, 4, 2),
-    "control_cheaptalk": (5, 4, 2),
+CELLS = {  # name: (calls_per_period, sequential_steps)
+    "single_agent": (2, 1),
+    "team_none_same": (2, 1), "team_none_diff": (2, 1),
+    "team_full_same": (4, 2), "team_full_diff": (4, 2),
+    "control_cheaptalk": (4, 2),
 }
 PHASE2 = [c for c in CELLS if c != "single_agent"]
 
@@ -40,15 +40,23 @@ def load(run_dir, cache_dir):
     return calls, periods
 
 
-def project(fit_in, mean_out, fit_wall, periods, window, extra_periods):
+def cell_design(cell):
+    """(runs, periods) for a cell: its own config overrides configs/base.yaml."""
+    cfg = yaml.safe_load(Path("configs/base.yaml").read_text())
+    cfg.update(yaml.safe_load(Path(f"configs/{cell}.yaml").read_text()))
+    return len(cfg["seeds"]), cfg["periods"]
+
+
+def project(fit_in, mean_out, fit_wall, window, extra_periods):
     """Totals for each cell, from linear fits in history length h = min(t, window)."""
-    T = np.arange(periods + extra_periods)
-    h = np.minimum(T, window)
-    tok_in = np.polyval(fit_in, h).sum()
-    wall = np.polyval(fit_wall, h).sum()
     res = {}
-    for cell, (runs, cpp, steps) in CELLS.items():
-        res[cell] = {"runs": runs, "calls": runs * cpp * len(T),
+    for cell, (cpp, steps) in CELLS.items():
+        runs, periods = cell_design(cell)
+        T = np.arange(periods + extra_periods)
+        h = np.minimum(T, window)
+        tok_in = np.polyval(fit_in, h).sum()
+        wall = np.polyval(fit_wall, h).sum()
+        res[cell] = {"runs": runs, "periods": len(T), "calls": runs * cpp * len(T),
                      "input_tokens": runs * cpp * tok_in,
                      "output_tokens": runs * cpp * len(T) * mean_out,
                      "sequential_hours": runs * steps * wall / 3600}
@@ -75,10 +83,10 @@ def main():
     wall = np.array([p["wall_s"] for p in periods], float)
     fit_in, fit_wall = np.polyfit(h, tin, 1), np.polyfit(pt, wall, 1)
 
-    proj = project(fit_in, tout.mean(), fit_wall, base["periods"], base["history_shown"],
+    proj = project(fit_in, tout.mean(), fit_wall, base["history_shown"],
                    base["punishment"]["extra_periods"] + 1)
     p1 = proj["single_agent"]
-    p2 = {k: sum(proj[c][k] for c in PHASE2) for k in proj["single_agent"]}
+    p2 = {k: sum(proj[c][k] for c in PHASE2) for k in proj["single_agent"] if k != "periods"}
 
     report = {
         "pilot": {

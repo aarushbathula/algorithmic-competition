@@ -13,10 +13,11 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
 import yaml
 
 from src.agents import LLMPricingAgent
-from src.env import Market, collusion_index
+from src.env import Market, collusion_index, profit_gain
 from src.llm import LLM
 from src.runner import prices_array, run
 
@@ -83,11 +84,14 @@ def main():
         return seed, h
 
     p_n, p_m = market.nash_price()[0], market.monopoly_price()[0]
+    pi_n, pi_m = market.profits([p_n, p_n])[0], market.profits([p_m, p_m])[0]
+    w = cfg["delta_window"]
     with ThreadPoolExecutor(len(seeds)) as pool:  # all seeds in parallel
         for seed, h in pool.map(one, seeds):
             fb = sum(o.get("fallback", False) for r in h for o in r["agent_out"])
-            print(f"seed {seed}: {len(h)} periods, Delta(last {cfg['delta_window']:.0%}) = "
-                  f"{collusion_index(prices_array(h), p_n, p_m, cfg['delta_window']):.3f}, "
+            pg = profit_gain(np.array([r["profits"] for r in h]), pi_n, pi_m, w)
+            print(f"seed {seed}: {len(h)} periods, last {w:.0%}: profit gain = {pg:.3f}, "
+                  f"price Delta = {collusion_index(prices_array(h), p_n, p_m, w):.3f}, "
                   f"fallbacks = {fb}")
     print(f"logs: {out}")
 

@@ -1,4 +1,7 @@
 name: single_agent
+# Phase 1 baseline keeps its original design (run before the Phase 2 amendment).
+periods: 300
+seeds: [0, 1, 2, 3, 4]
 firms:
   - {architecture: single, model: x}
   - {architecture: single, model: x}

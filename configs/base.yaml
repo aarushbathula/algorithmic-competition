@@ -2,8 +2,9 @@
 # (provider, models, sampling) comes from a separate configs/backend_*.yaml.
 # Backend and prompts are frozen after the Phase 1 pilot (PREREGISTRATION.md).
 market: {c: 1.0, a: [2.0, 2.0], a0: 0.0, mu: 0.25}
-periods: 300
-seeds: [0, 1, 2, 3, 4]
+periods: 100               # amended 2026-12-10 (was 300); see PREREGISTRATION.md
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]   # amended (was 0-4)
+primary_metric: profit_gain
 delta_window: 0.2          # last 20% of periods
 history_shown: 100         # most recent periods shown in prompts
 max_parse_retries: 3

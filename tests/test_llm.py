@@ -135,8 +135,8 @@ def mock_server():
 def test_end_to_end_cli_against_mock_vllm(tmp_path, mock_server):
     work = tmp_path / "work"
     (work / "configs").mkdir(parents=True)
-    for f in ["base.yaml", "single_agent.yaml"]:
-        (work / "configs" / f).write_text((ROOT / "configs" / f).read_text())
+    for f in (ROOT / "configs").glob("*.yaml"):
+        (work / "configs" / f.name).write_text(f.read_text())
     backend = yaml.safe_load((ROOT / "configs/backend_vllm.yaml").read_text())
     backend.update(base_url=mock_server, models={"x": "test-model", "y": None},
                    gpu_usd_per_hour=2.0)
@@ -164,4 +164,6 @@ def test_end_to_end_cli_against_mock_vllm(tmp_path, mock_server):
     r = json.loads((work / "results/runs/vllm/pilot/pilot_report.json").read_text())
     assert r["pilot"]["calls"] == 24 and r["pilot"]["periods"] == 12
     assert r["projection_phase1_single_agent"]["calls"] == 5 * 2 * 321
+    assert r["projection_by_cell"]["team_full_same"]["calls"] == 15 * 4 * 121
+    assert r["projection_phase2_all_cells"]["runs"] == 75
     assert "gpu_usd_phase2" in r
