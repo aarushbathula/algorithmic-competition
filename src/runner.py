@@ -4,6 +4,8 @@ Resumable: if the log exists, completed periods are replayed into the history
 and each agent's memory is restored from its last logged state.
 """
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -40,9 +42,12 @@ def run(agents, periods, log_path, market=Market(), forced=None):
     if history:
         for i, agent in enumerate(agents):
             agent.set_state(history[-1]["agent_state"][i])
-    with log_path.open("a") as f:
+    with log_path.open("a") as f, ThreadPoolExecutor(len(agents)) as pool:
         for t in range(len(history), periods):
-            outs = [agent.act(observation(history, i, t)) for i, agent in enumerate(agents)]
+            t0 = time.time()
+            # Firms choose simultaneously; each sees only history up to t-1.
+            outs = list(pool.map(lambda i: agents[i].act(observation(history, i, t)),
+                                 range(len(agents))))
             prices = [float(o["price"]) for o in outs]
             for i, p in forced.get(t, {}).items():
                 prices[int(i)] = float(p)
@@ -56,6 +61,7 @@ def run(agents, periods, log_path, market=Market(), forced=None):
                 "forced": {str(k): v for k, v in forced.get(t, {}).items()},
                 "agent_out": [{k: v for k, v in o.items() if k != "price"} for o in outs],
                 "agent_state": [agent.get_state() for agent in agents],
+                "wall_s": time.time() - t0,
             }
             f.write(json.dumps(rec) + "\n")
             f.flush()

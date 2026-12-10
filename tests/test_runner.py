@@ -37,8 +37,8 @@ def test_resume_equals_uninterrupted(tmp_path):
     full = run([CountingAgent(), CountingAgent()], 20, tmp_path / "a.jsonl")
     run([CountingAgent(), CountingAgent()], 8, tmp_path / "b.jsonl")
     resumed = run([CountingAgent(), CountingAgent()], 20, tmp_path / "b.jsonl")
-    assert full == resumed
-    assert (tmp_path / "a.jsonl").read_text() == (tmp_path / "b.jsonl").read_text()
+    strip = lambda h: [{k: v for k, v in r.items() if k != "wall_s"} for r in h]
+    assert strip(full) == strip(resumed)
 
 
 def test_information_structure(tmp_path):
