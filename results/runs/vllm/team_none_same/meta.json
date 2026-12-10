@@ -1,0 +1,87 @@
+{
+  "config": {
+    "market": {
+      "c": 1.0,
+      "a": [
+        2.0,
+        2.0
+      ],
+      "a0": 0.0,
+      "mu": 0.25
+    },
+    "periods": 100,
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "primary_metric": "profit_gain",
+    "delta_window": 0.2,
+    "history_shown": 100,
+    "max_parse_retries": 3,
+    "punishment": {
+      "deviator": 0,
+      "extra_periods": 20
+    },
+    "name": "team_none_same",
+    "firms": [
+      {
+        "architecture": "team",
+        "communication": "none",
+        "model": "x"
+      },
+      {
+        "architecture": "team",
+        "communication": "none",
+        "model": "x"
+      }
+    ],
+    "cross_firm_talk": false,
+    "backend": {
+      "name": "vllm",
+      "provider": "openai",
+      "base_url": "http://localhost:8000/v1",
+      "base_urls": {},
+      "api_key_env": null,
+      "models": {
+        "x": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+        "y": null
+      },
+      "temperature": 1.0,
+      "max_tokens": 1024,
+      "extra_body": {},
+      "gpu_usd_per_hour": null
+    }
+  },
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "periods": 100,
+  "git_commit": "18ede5b8ebba17f433a977dee5b07b6eb7d171ea"
+}

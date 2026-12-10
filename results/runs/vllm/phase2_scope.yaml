@@ -1,0 +1,16 @@
+git_commit: 18ede5b
+throughput_artifact: results/runs/vllm/throughput/throughput_summary.json
+throughput_claim: C-420abbaf9fe1
+included: [team_none_same, team_full_same]
+excluded_in_preregistered_order: [control_cheaptalk, team_none_diff, team_full_diff]
+reason: >-
+  The smoke test supports the same-model pair within the budget on the approved
+  single A100. More treatments would require approving a second GPU and freezing
+  a model Y; neither was available before launch. The cheap-talk cell is dropped
+  first under the preregistered scope-reduction order.
+model_x: Qwen/Qwen3-30B-A3B-Instruct-2507
+model_x_revision: 0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe
+vllm_version: 0.11.2
+seeds_per_treatment: 15
+main_periods_per_seed: 100
+fork_periods_per_seed: 21
