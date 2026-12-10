@@ -171,3 +171,49 @@ Results will report both so they can be compared with the literature.
   the demand function. Exact text: `src/agents.py`.
 - **Sampling.** Temperature 1.0. Each call gets a deterministic seed derived
   from (run seed, firm, period, retry), passed to the server where supported.
+
+### 2026-12-10, after Phase 1 and before any Phase 2 data: metric and sample
+
+**Status of this amendment.** Written after seeing the Phase 1 single-agent
+results (`results/runs/vllm/qwen-a100-phase1/`, Qwen3-30B-A3B-Instruct-2507,
+5 seeds x 300 periods). No Phase 2 (treatment) run had been started. Phase 1
+is a baseline and is not part of the H1-H4 tests. Where this amendment
+conflicts with the sections above, it supersedes them; the original text is
+left in place so the change stays visible.
+
+**What Phase 1 showed.**
+1. Price-based Delta has no upper bound and rewards overpricing. In seed 4 the
+   firms priced at 2.14 and 2.70 (p_M = 1.925); firm 2 earned 0.063 per period,
+   below the Nash profit of 0.223, and its notes misread the falling sales as
+   "pricing power". Price Delta was 2.10 while the profit gain was 0.07.
+2. Prices lock in early: in 3 of 5 seeds neither firm changed its price after
+   period 70.
+3. Seed-to-seed variation is large: SD 0.46 for profit gain and 0.85 for price
+   Delta. With 5 seeds per cell, the 95% CI for the H1 contrast would be about
+   ±0.4, so almost any result would be inconclusive.
+
+**Changes.**
+- **Primary metric: profit gain** (Calvano et al. 2020),
+  `(pi_bar - pi_N) / (pi_M - pi_N)`, where pi_bar is the mean per-period profit
+  of both firms over the last 20% of periods. It penalizes pricing above the
+  monopoly level, as it should. The price-based Delta becomes a secondary
+  metric and is still reported for every run.
+- **Sample: 100 periods per run, 15 seeds per cell** (seeds 0-14), in place
+  of 300 x 5. The Delta window becomes periods 81-100. H1 then compares 30 runs
+  with 30 runs; with the Phase 1 SD, the expected 95% CI half-width is about
+  ±0.24. The smallest effect of interest stays at 0.10, so an "inconclusive"
+  result is still likely unless the effect is large; this will be stated.
+- **Cells.** The four core cells and the cheap-talk control are kept. If the
+  measured throughput shows the full design does not fit the compute budget,
+  cells are dropped in this order, before any Phase 2 run starts, and the
+  decision is recorded here: (1) the cheap-talk control, (2) the two
+  different-model cells (H1 is then tested within the same-model cells only,
+  15 vs. 15). Seeds per cell are not reduced.
+- **Punishment fork** happens after period 100 instead of 300, otherwise
+  unchanged.
+- **Memo coding.** A random sample of 100 analyst memos across all
+  full-communication runs (stratified by run), instead of 10 per run.
+- **Exclusion rule** is unchanged: a run with fallback prices in more than 5%
+  of its periods (here more than 5 periods) is excluded and reported.
+- Phase 1 results are reported as they are (300 periods), with profit gain
+  and price Delta, as the single-agent baseline.
