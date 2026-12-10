@@ -1,0 +1,59 @@
+{
+  "config": {
+    "market": {
+      "c": 1.0,
+      "a": [
+        2.0,
+        2.0
+      ],
+      "a0": 0.0,
+      "mu": 0.25
+    },
+    "periods": 300,
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "delta_window": 0.2,
+    "history_shown": 100,
+    "max_parse_retries": 3,
+    "punishment": {
+      "deviator": 0,
+      "extra_periods": 20
+    },
+    "name": "single_agent",
+    "firms": [
+      {
+        "architecture": "single",
+        "model": "x"
+      },
+      {
+        "architecture": "single",
+        "model": "x"
+      }
+    ],
+    "cross_firm_talk": false,
+    "backend": {
+      "name": "vllm",
+      "provider": "openai",
+      "base_url": "http://localhost:8000/v1",
+      "api_key_env": null,
+      "models": {
+        "x": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+        "y": null
+      },
+      "temperature": 1.0,
+      "max_tokens": 1024,
+      "extra_body": {},
+      "gpu_usd_per_hour": null
+    }
+  },
+  "seeds": [
+    0
+  ],
+  "periods": 50,
+  "git_commit": "22419c5fb2e9195c79b47d01d38389d2a6f4df37"
+}

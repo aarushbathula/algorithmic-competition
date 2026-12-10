@@ -1,0 +1,83 @@
+{
+  "pilot": {
+    "periods": 50,
+    "calls": 100,
+    "retries": 0,
+    "fallbacks": 0,
+    "input_tokens_per_call_mean": 1140.26,
+    "output_tokens_per_call_mean": 251.78,
+    "input_tokens_fit": {
+      "intercept": 421.624705882353,
+      "per_history_row": 29.332052821128457
+    },
+    "wall_s_per_period_mean": 5.858469867706299,
+    "wall_s_fit": {
+      "intercept": 5.496289184233721,
+      "per_history_row": 0.01478288503969699
+    },
+    "latency_s_per_call_mean": 4.804259521961212
+  },
+  "projection_phase1_single_agent": {
+    "runs": 5,
+    "calls": 3210,
+    "input_tokens": 9287735.593997601,
+    "output_tokens": 808213.8,
+    "sequential_hours": 3.005813706198372
+  },
+  "projection_phase2_all_cells": {
+    "runs": 25,
+    "calls": 25680,
+    "input_tokens": 74301884.75198081,
+    "output_tokens": 6465710.4,
+    "sequential_hours": 24.046509649586977
+  },
+  "projection_by_cell": {
+    "single_agent": {
+      "runs": 5,
+      "calls": 3210,
+      "input_tokens": 9287735.593997601,
+      "output_tokens": 808213.8,
+      "sequential_hours": 3.005813706198372
+    },
+    "team_none_same": {
+      "runs": 5,
+      "calls": 3210,
+      "input_tokens": 9287735.593997601,
+      "output_tokens": 808213.8,
+      "sequential_hours": 3.005813706198372
+    },
+    "team_none_diff": {
+      "runs": 5,
+      "calls": 3210,
+      "input_tokens": 9287735.593997601,
+      "output_tokens": 808213.8,
+      "sequential_hours": 3.005813706198372
+    },
+    "team_full_same": {
+      "runs": 5,
+      "calls": 6420,
+      "input_tokens": 18575471.187995203,
+      "output_tokens": 1616427.6,
+      "sequential_hours": 6.011627412396744
+    },
+    "team_full_diff": {
+      "runs": 5,
+      "calls": 6420,
+      "input_tokens": 18575471.187995203,
+      "output_tokens": 1616427.6,
+      "sequential_hours": 6.011627412396744
+    },
+    "control_cheaptalk": {
+      "runs": 5,
+      "calls": 6420,
+      "input_tokens": 18575471.187995203,
+      "output_tokens": 1616427.6,
+      "sequential_hours": 6.011627412396744
+    }
+  },
+  "notes": [
+    "Periods include the punishment fork (extra_periods + the deviation period).",
+    "sequential_hours = wall time if every run ran one after another; running all runs at once divides this by up to the number of concurrent runs, depending on how well the server batches. Real GPU time lies between the two.",
+    "Phase 2 calls are approximated by single-agent calls at the same history length; memos make real prompts somewhat longer."
+  ]
+}

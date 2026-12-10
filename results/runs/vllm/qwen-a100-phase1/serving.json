@@ -1,0 +1,23 @@
+{
+  "backend": "vllm",
+  "vllm_version": "0.11.2",
+  "torch_version": "2.9.0+cu128",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "gpu_count": 1,
+  "gpu_rate_usd_per_hour": 2.84,
+  "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+  "model_revision": "0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+  "serve_args": {
+    "host": "127.0.0.1",
+    "port": 8000,
+    "max_model_len": 8192,
+    "seed": 0,
+    "gpu_memory_utilization": 0.92
+  },
+  "pilot_run": "results/runs/vllm/qwen-a100-pilot",
+  "treatment_config": "configs/single_agent.yaml",
+  "backend_config": "configs/backend_vllm.yaml",
+  "baseline_seeds": [0, 1, 2, 3, 4],
+  "baseline_periods_per_seed": 300,
+  "cache": "results/cache"
+}
