@@ -237,3 +237,35 @@ left in place so the change stays visible.
   parsing and throughput; if it forces a prompt change, that change is
   recorded here as a further amendment before any real Phase 2 run.
 - Exact prompt text: `manager_system` and `ANALYST_SYSTEM` in `src/agents.py`.
+
+### 2026-12-11, after the Phase 2 same-model runs: scope actually run
+
+**Status of this amendment.** Written after the Phase 2 runs and after the
+H1 result had been computed. It records what was run and why; it changes no
+analysis rule.
+
+**What was run.** `team_none_same` and `team_full_same`, 15 seeds x 100
+periods each plus a punishment fork per seed, all at commit `18ede5b`
+(Qwen/Qwen3-30B-A3B-Instruct-2507, revision `0d7cf239`, vLLM 0.11.2, one
+A100 80 GB). A throwaway smoke run (seeds 100-129, 10 periods, 1,200 calls)
+measured about 154 calls/min with no fallbacks and no empty memos.
+
+**Scope decision and its timing.** The decision is in
+`results/runs/vllm/phase2_scope.yaml`. That file states the decision was made
+before launch, but it was committed together with the results (commit
+`163b11b`), so the repository cannot show that it came first.
+
+**Dropped cells.**
+- `team_none_diff`, `team_full_diff`: not run. They need a second model served
+  at the same time, which needs a second GPU or a quantized model X; neither
+  was available. H2 (the interaction) is therefore not tested.
+- `control_cheaptalk`: not run. **This deviates from the pre-registered
+  rule**, which allowed dropping cells only if the measured throughput showed
+  the design did not fit the budget. At the measured throughput, the
+  author's own projection (`analysis/phase2_qwen_a100.ipynb`) put all five
+  cells at about $9 against a $23 budget, so the control would have fitted.
+  H3 is therefore not tested. The control is an upper benchmark and not part
+  of the main claim; it will not be run retrospectively for this note.
+
+**Consequence for H1.** As the earlier amendment provides, H1 is tested
+within the same-model cells only: 15 runs vs. 15, with no stratification.
