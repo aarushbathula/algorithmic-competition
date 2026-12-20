@@ -5,8 +5,13 @@ that communicate internally, even though the two firms never talk to each
 other? Repeated logit Bertrand duopoly (Calvano et al. 2020) with the
 information structure of Fish, Gonczarowski & Shorrer (2024).
 
-Status: Phase 2 ready to run (Phase 1 done on Qwen3-30B-A3B; see PREREGISTRATION.md amendments). See
-[PREREGISTRATION.md](PREREGISTRATION.md).
+Status: The scoped Phase 2 run is complete. Both same-model treatments finished
+15 seeds of 100 periods each, with a punishment fork per seed and no main runs
+excluded. The primary profit-gain comparison was inconclusive. The two
+different-model treatments and cheap-talk control were not run; see the
+[recorded Phase 2 scope](results/runs/vllm/phase2_scope.yaml), the
+[Phase 2 analysis](analysis/phase2_qwen_a100.ipynb), and
+[PREREGISTRATION.md](PREREGISTRATION.md) for the scope deviation and results.
 
 ## Setup
 
