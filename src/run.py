@@ -58,11 +58,26 @@ def make_agents(cfg, market, seed, cache_dir="results/cache"):
     return agents
 
 
-def git_commit():
+REPO = Path(__file__).resolve().parent.parent
+
+
+def git_state():
+    """Commit and dirty flag of this repo, or (None, None) if git is unavailable."""
     try:
-        return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    except Exception:
-        return None
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
+        dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=REPO, text=True).strip())
+    except (OSError, subprocess.CalledProcessError):
+        return None, None
+    return commit, dirty
+
+
+def meta_path(out):
+    """meta.json is written once; a resume writes meta.1.json, meta.2.json, ..."""
+    path, n = out / "meta.json", 0
+    while path.exists():
+        n += 1
+        path = out / f"meta.{n}.json"
+    return path
 
 
 def main():
@@ -83,8 +98,9 @@ def main():
     market = Market(c=m["c"], a=tuple(m["a"]), a0=m["a0"], mu=m["mu"])
     out = Path("results/runs") / cfg["backend"]["name"] / (args.tag or cfg["name"])
     out.mkdir(parents=True, exist_ok=True)
-    (out / "meta.json").write_text(json.dumps(
-        {"config": cfg, "seeds": seeds, "periods": periods, "git_commit": git_commit()},
+    commit, dirty = git_state()
+    meta_path(out).write_text(json.dumps(
+        {"config": cfg, "seeds": seeds, "periods": periods, "git_commit": commit, "git_dirty": dirty},
         indent=2))
 
     talk = cfg.get("cross_firm_talk", False)
