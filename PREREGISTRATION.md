@@ -269,3 +269,100 @@ before launch, but it was committed together with the results (commit
 
 **Consequence for H1.** As the earlier amendment provides, H1 is tested
 within the same-model cells only: 15 runs vs. 15, with no stratification.
+
+### 2026-12-22, before any run of it: opening-price experiment
+
+**Status of this amendment.** A new experiment, designed after seeing the
+Phase 2 results and because of them. It does not replace or rescue H1. H1's
+registered result stands and will be reported as **inconclusive**: profit gain,
+full minus none, +0.20 (95% bootstrap CI about -0.38 to +0.77, permutation
+p about 0.52). No run of the experiment below existed when this was committed.
+
+**Why.** In Phase 2, late prices were higher with memos (2.10 vs. 1.53 over
+periods 81-100). This was a secondary, price-based observation. Most of the
+gap was already present in period 1 (2.24 vs. 1.45), before either firm had
+seen its rival, so it cannot be a response to the rival. Adjusting for the
+opening price cuts the late gap from 0.57 to 0.21 (SE 0.19), but the opening is
+itself affected by the memo, so that adjustment does not identify anything.
+Setting the opening by design does.
+
+**Question.** When both firms start from the same, externally set price, do
+memos still raise later prices?
+
+**Design.** 2x2, four cells, same model in both firms:
+
+| Both firms' period-1 price | No memo | Memo |
+|---|---|---|
+| 1.45 (Phase 2 no-memo mean; close to p_N = 1.473) | `open_low_none` | `open_low_full` |
+| 2.25 (Phase 2 memo mean, rounded; above p_M = 1.925) | `open_high_none` | `open_high_full` |
+
+- No agent is called in period 1. Agents first act in period 2, with the
+  opening in their history and an empty memory. They are not told who set it.
+- Prompts, model, sampling and information are those of Phase 2:
+  Qwen/Qwen3-30B-A3B-Instruct-2507, revision `0d7cf239`, vLLM 0.11.2.
+- **60 periods**, not 100. Agents are not told the horizon, so this is the
+  Phase 2 process stopped earlier. In Phase 2 the run mean price over periods
+  41-60 correlates with that over 81-100 at 0.97 (none) and above 0.99 (full).
+- **100 runs per cell**, new seeds 200-299. No punishment fork.
+
+**Primary outcome and test.** Per run, the mean price of both firms over
+periods 41-60. Price replaces profit gain here because the question is about
+prices, and because profit gain falls on both sides of p_M, so it cannot show a
+price shift that crosses it. This choice was made knowing that price, and not
+profit gain, differed in Phase 2.
+
+- Estimand: the memo effect (memo minus no memo), averaged with equal weight
+  over the two openings.
+- 95% percentile bootstrap CI over runs within cells (10,000 draws); two-sided
+  permutation p with memo labels permuted within each opening. The CI decides.
+- Smallest effect of interest: **0.10** in price, 22% of p_M - p_N.
+
+| 95% CI | Conclusion |
+|---|---|
+| entirely above 0 | memos raise prices beyond their effect on the opening (if also entirely below 0.10: by less than the smallest effect of interest) |
+| entirely below 0 | memos lower prices, given the opening |
+| contains 0, inside (-0.10, 0.10) | no meaningful effect once the opening is fixed |
+| contains 0, extends beyond +-0.10 | inconclusive |
+
+**Secondary** (two contrasts, Bonferroni, 97.5% CIs): the opening effect (high
+minus low, averaged over memo), which measures path dependence; and the
+memo x opening interaction.
+
+**Exploratory**, unadjusted: the memo effect at each opening; and the memo
+effect on the period-2 price (an immediate jump rather than a gradual rise),
+price Delta, profit gain, and the share of firm-periods with a price change.
+
+**Sample size.** From `analysis/opening_power.py`, which resamples Phase 2
+prices over periods 41-60 (SD 0.29 none, 0.41 full). Phase 2 openings varied, so
+these SDs may be too large for fixed openings, but this is not certain. With 100
+runs per cell the expected CI half-width is 0.07. Power is 79% for a true effect
+of 0.10 and above 99% for 0.21. If the true effect is 0, the chance of
+concluding "no meaningful effect" is 60%; most of the rest is "inconclusive".
+The SDs come from 15 runs each and are themselves uncertain.
+
+**Rules.**
+- *Smoke run.* Seeds 900-914, 10 periods, each cell, checks parsing and
+  throughput. Its prices are not analysed.
+- *Changing the sample.* If the smoke throughput makes 100 per cell
+  unaffordable, a smaller number is chosen from the power table and committed
+  here **before** the main runs start. After that the number is fixed. No runs
+  are added, dropped or repeated because of their results.
+- *Failures.* Interrupted runs are resumed from their logs. If compute ends
+  early, the analysis uses the seeds from 200 upwards until the first one not
+  finished in every cell, and the shortfall is reported.
+- *Exclusions.* Runs with fallback prices in more than 5% of the 59 free periods
+  are excluded and reported, with a sensitivity analysis that includes them.
+- *Code.* The analysis is `analysis/opening_experiment.py`, committed with this
+  amendment. The run command refuses to start with uncommitted changes, and each
+  `meta.json` records the commit.
+
+**What this cannot show.**
+1. *Collusion.* A positive effect would mean that memos raise prices from a
+   given start. It would not show reward and punishment, and will not be called
+   collusion.
+2. *Communication as such.* Limitation 1 above still applies: the memo cells
+   also spend an extra LLM call.
+3. *Where the opening gap comes from.* Period 1 is removed by design, so the
+   total effect of memos in Phase 2 is the opening effect plus what is measured
+   here.
+4. *Other openings or models.* Two symmetric openings, one model.
