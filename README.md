@@ -11,6 +11,8 @@ registered test on profit gain is **inconclusive** (+0.20, 95% CI about -0.38 to
 Next: the opening-price experiment, pre-registered and not yet run (last
 amendment in [PREREGISTRATION.md](PREREGISTRATION.md), commands in
 [docs/GPU.md](docs/GPU.md) section 4d).
+Not run in Phase 2: `team_none_diff`, `team_full_diff` and `control_cheaptalk`
+(see the [recorded scope](results/runs/vllm/phase2_scope.yaml)).
 
 ## Setup
 
