@@ -89,6 +89,9 @@ def fork_with_deviation(main_log, fork_log, agents, market, deviator, extra_peri
     if not fork_log.exists():
         fork_log.parent.mkdir(parents=True, exist_ok=True)
         fork_log.write_text("".join(json.dumps(r) + "\n" for r in main))
+    elif load_log(fork_log)[:len(main)] != main:
+        raise ValueError(f"stale fork: {fork_log} does not start with {main_log}; "
+                         "delete or move the fork and rerun")
     T = len(main)
     rival_last = main[-1]["prices"][1 - deviator]
     forced = {T: {deviator: market.best_response(rival_last, deviator)}}

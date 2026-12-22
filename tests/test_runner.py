@@ -4,7 +4,7 @@ import pytest
 
 from src.agents import FixedPriceAgent
 from src.env import Market, collusion_index
-from src.runner import prices_array, run
+from src.runner import fork_with_deviation, prices_array, run
 
 M = Market()
 PN, PM = M.nash_price()[0], M.monopoly_price()[0]
@@ -61,3 +61,25 @@ def test_forced_deviation(tmp_path):
     assert h[2]["prices"] == [PN, PM] and h[2]["forced"] == {"0": PN}
     assert h[3]["prices"] == [PM, PM]
     json.dumps(h)  # serializable
+
+
+def _agents():
+    return [FixedPriceAgent(PM), FixedPriceAgent(PM)]
+
+
+def test_stale_fork_is_refused(tmp_path):
+    main, fork = tmp_path / "main.jsonl", tmp_path / "fork.jsonl"
+    run(_agents(), 3, main)
+    fork_with_deviation(main, fork, _agents(), Market(), 0, 2)
+    run(_agents(), 5, main)  # main run extended after the fork was made
+    before = fork.read_text()
+    with pytest.raises(ValueError, match="stale fork"):
+        fork_with_deviation(main, fork, _agents(), Market(), 0, 2)
+    assert fork.read_text() == before
+
+
+def test_stale_fork_guard_allows_unchanged_resume(tmp_path):
+    main, fork = tmp_path / "main.jsonl", tmp_path / "fork.jsonl"
+    run(_agents(), 3, main)
+    first = fork_with_deviation(main, fork, _agents(), Market(), 0, 2)
+    assert fork_with_deviation(main, fork, _agents(), Market(), 0, 2) == first

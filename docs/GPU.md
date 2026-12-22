@@ -25,7 +25,7 @@ pilot (see `PREREGISTRATION.md`), so this is the time to try alternatives.
 git clone <your repo url> algorithmic-competition && cd algorithmic-competition
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt vllm
-python -m pytest -q          # 22 tests, no GPU or network needed
+python -m pytest -q          # 43 tests, no GPU or network needed
 ```
 
 ## 3. Start the model server (terminal 1, or inside tmux)
@@ -94,7 +94,8 @@ wait; tail -n 16 results/team_*.log
 Add `team_none_diff team_full_diff` and `control_cheaptalk` to the list if
 they fit. Each cell is 15 seeds x 100 periods, then a punishment fork per seed
 (`results/runs/vllm/<cell>/punish/`). If anything stops, run the same
-command again: it resumes.
+command again: it resumes. If you extend a run that already has a punishment
+fork, the runner raises a `stale fork` error; delete or move that fork and rerun.
 
 **Different-model cells need a second model running at the same time.** The
 default model X (Qwen3-30B-A3B, about 61 GB in bf16) leaves too little room on
