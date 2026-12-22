@@ -65,7 +65,9 @@ def git_state():
     """Commit and dirty flag of this repo, or (None, None) if git is unavailable."""
     try:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
-        dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=REPO, text=True).strip())
+        # Outputs under results/ do not count: a run writes there while others start.
+        dirty = bool(subprocess.check_output(
+            ["git", "status", "--porcelain", "--", ".", ":!results"], cwd=REPO, text=True).strip())
     except (OSError, subprocess.CalledProcessError):
         return None, None
     return commit, dirty
@@ -89,6 +91,7 @@ def main():
     ap.add_argument("--tag", help="output folder name (default: treatment name)")
     ap.add_argument("--punish", action="store_true",
                     help="after each run, fork it and test the response to a forced deviation")
+    ap.add_argument("--workers", type=int, help="seeds to run at once (default: all)")
     args = ap.parse_args()
 
     cfg = load_config(args.treatment, args.backend)
@@ -97,8 +100,10 @@ def main():
     m = cfg["market"]
     market = Market(c=m["c"], a=tuple(m["a"]), a0=m["a0"], mu=m["mu"])
     out = Path("results/runs") / cfg["backend"]["name"] / (args.tag or cfg["name"])
-    out.mkdir(parents=True, exist_ok=True)
     commit, dirty = git_state()
+    if cfg.get("require_clean") and dirty is not False:
+        raise SystemExit("commit all code, config and pre-registration changes before this run")
+    out.mkdir(parents=True, exist_ok=True)
     meta_path(out).write_text(json.dumps(
         {"config": cfg, "seeds": seeds, "periods": periods, "git_commit": commit, "git_dirty": dirty},
         indent=2))
@@ -107,7 +112,8 @@ def main():
 
     def one(seed):
         log = out / f"seed{seed}.jsonl"
-        h = run(make_agents(cfg, market, seed), periods, log, market, talk=talk)
+        h = run(make_agents(cfg, market, seed), periods, log, market, talk=talk,
+                opening=cfg.get("opening_prices"))
         if args.punish:
             pun = cfg["punishment"]
             # fresh agents: their memory is restored from the copied log
@@ -119,7 +125,7 @@ def main():
     p_n, p_m = market.nash_price()[0], market.monopoly_price()[0]
     pi_n, pi_m = market.profits([p_n, p_n])[0], market.profits([p_m, p_m])[0]
     w = cfg["delta_window"]
-    with ThreadPoolExecutor(len(seeds)) as pool:  # all seeds in parallel
+    with ThreadPoolExecutor(args.workers or len(seeds)) as pool:  # seeds in parallel
         for seed, h in pool.map(one, seeds):
             fb = sum(o.get("fallback", False) for r in h for o in r["agent_out"])
             empty = sum(o.get("memo") == "" for r in h for o in r["agent_out"])

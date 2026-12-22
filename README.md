@@ -5,8 +5,12 @@ that communicate internally, even though the two firms never talk to each
 other? Repeated logit Bertrand duopoly (Calvano et al. 2020) with the
 information structure of Fish, Gonczarowski & Shorrer (2024).
 
-Status: Phase 2 ready to run (Phase 1 done on Qwen3-30B-A3B; see PREREGISTRATION.md amendments). See
-[PREREGISTRATION.md](PREREGISTRATION.md).
+Status: Phase 2 same-model cells are done (Qwen3-30B-A3B, 15 runs each). The
+registered test on profit gain is **inconclusive** (+0.20, 95% CI about -0.38 to
++0.77). Prices were higher with memos, but the gap was already there in period 1.
+Next: the opening-price experiment, pre-registered and not yet run (last
+amendment in [PREREGISTRATION.md](PREREGISTRATION.md), commands in
+[docs/GPU.md](docs/GPU.md) section 4d).
 
 ## Setup
 
