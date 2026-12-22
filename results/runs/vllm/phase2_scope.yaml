@@ -4,11 +4,20 @@ throughput_claim: C-420abbaf9fe1
 included: [team_none_same, team_full_same]
 excluded_in_preregistered_order: [control_cheaptalk, team_none_diff, team_full_diff]
 reason: >-
-  The two different-model treatments were not run because a second GPU and a
-  frozen model Y were unavailable. The cheap-talk control was also not run.
-  Dropping the control deviated from the preregistered scope-reduction order:
-  the all-five projection was about $8.91 against the $23 budget, so throughput
-  did not require dropping it. See the post-run amendment in PREREGISTRATION.md.
+  The smoke test supports the same-model pair within the budget on the approved
+  single A100. More treatments would require approving a second GPU and freezing
+  a model Y; neither was available before launch. The cheap-talk cell is dropped
+  first under the preregistered scope-reduction order.
+correction:
+  date: 2026-12-22
+  text: >-
+    The reason above is kept as originally recorded, but its account of the
+    cheap-talk control is wrong. The two different-model treatments were not run
+    because a second GPU and a frozen model Y were unavailable. The cheap-talk
+    control was also not run, and dropping it deviated from the preregistered
+    scope-reduction order: the all-five projection was about $8.91 against the
+    $23 budget, so throughput did not require dropping it. See the post-run
+    amendment in PREREGISTRATION.md.
 model_x: Qwen/Qwen3-30B-A3B-Instruct-2507
 model_x_revision: 0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe
 vllm_version: 0.11.2

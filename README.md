@@ -5,13 +5,14 @@ that communicate internally, even though the two firms never talk to each
 other? Repeated logit Bertrand duopoly (Calvano et al. 2020) with the
 information structure of Fish, Gonczarowski & Shorrer (2024).
 
-Status: The scoped Phase 2 run is complete. Both same-model treatments finished
-15 seeds of 100 periods each, with a punishment fork per seed and no main runs
-excluded. The primary profit-gain comparison was inconclusive. The two
-different-model treatments and cheap-talk control were not run; see the
-[recorded Phase 2 scope](results/runs/vllm/phase2_scope.yaml), the
-[Phase 2 analysis](analysis/phase2_qwen_a100.ipynb), and
-[PREREGISTRATION.md](PREREGISTRATION.md) for the scope deviation and results.
+Status: Phase 2 same-model cells are done (Qwen3-30B-A3B, 15 runs each). The
+registered test on profit gain is **inconclusive** (+0.20, 95% CI about -0.38 to
++0.77). Prices were higher with memos, but the gap was already there in period 1.
+Next: the opening-price experiment, pre-registered and not yet run (last
+amendment in [PREREGISTRATION.md](PREREGISTRATION.md), commands in
+[docs/GPU.md](docs/GPU.md) section 4d).
+Not run in Phase 2: `team_none_diff`, `team_full_diff` and `control_cheaptalk`
+(see the [recorded scope](results/runs/vllm/phase2_scope.yaml)).
 
 ## Setup
 

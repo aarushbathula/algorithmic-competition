@@ -35,10 +35,13 @@ def load_log(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def run(agents, periods, log_path, market=Market(), forced=None, talk=False):
+def run(agents, periods, log_path, market=Market(), forced=None, talk=False, opening=None):
     """forced: optional {period: {firm_index: price}} overriding chosen prices
     (used for the punishment test). talk: pass each firm the rival's last
-    message (cheap-talk control). Returns the full list of period records."""
+    message (cheap-talk control). opening: optional pair of prices for the first
+    period. No agent is called in that period, so agents first act in the second
+    one, with the opening in their history and an empty memory. Returns the full
+    list of period records."""
     forced = forced or {}
     log_path = Path(log_path)
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -50,8 +53,11 @@ def run(agents, periods, log_path, market=Market(), forced=None, talk=False):
         for t in range(len(history), periods):
             t0 = time.time()
             # Firms choose simultaneously; each sees only history up to t-1.
-            outs = list(pool.map(lambda i: agents[i].act(observation(history, i, t, talk)),
-                                 range(len(agents))))
+            if t == 0 and opening is not None:
+                outs = [{"price": p, "opening": True} for p in opening]
+            else:
+                outs = list(pool.map(lambda i: agents[i].act(observation(history, i, t, talk)),
+                                     range(len(agents))))
             prices = [float(o["price"]) for o in outs]
             for i, p in forced.get(t, {}).items():
                 prices[int(i)] = float(p)
