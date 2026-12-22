@@ -103,6 +103,42 @@ a quantized X (which would no longer be the Phase 1 model). Set the model in
 `models.y` and its server in `base_urls: {y: http://localhost:8001/v1}` in
 `configs/backend_vllm.yaml`.
 
+## 4d. Opening-price experiment
+
+Merge or commit the pre-registration first: these configs refuse to run with
+uncommitted changes outside `results/`. Use the Phase 2 model revision:
+
+```bash
+pip install vllm==0.11.2
+vllm serve Qwen/Qwen3-30B-A3B-Instruct-2507 --revision 0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe \
+    --max-model-len 8192 --seed 0
+```
+
+Smoke run: 1,620 calls. Every line should say `fallbacks = 0` and no `empty memos`.
+
+```bash
+mkdir -p results/logs
+time (for c in low_none low_full high_none high_full; do
+  python -m src.run configs/open_$c.yaml --backend configs/backend_vllm.yaml \
+      --seeds $(seq 900 914) --periods 10 --tag smoke_open_$c > results/logs/smoke_$c.log 2>&1 &
+done; wait); tail -n 16 results/logs/smoke_*.log
+```
+
+The main runs are 70,800 calls: hours = 70,800 / (1,620 / minutes taken) / 60.
+If that is too expensive, change the sample **now**, in the configs, in `SEEDS`
+in `analysis/opening_experiment.py` and in `PREREGISTRATION.md`, and commit.
+
+```bash
+for c in low_none low_full high_none high_full; do
+  nohup python -m src.run configs/open_$c.yaml --backend configs/backend_vllm.yaml \
+      --workers 15 > results/logs/open_$c.log 2>&1 &
+done; wait
+python analysis/opening_experiment.py
+```
+
+`--workers 15` keeps 60 runs in play at once, so requests do not queue past the
+client's timeout. If anything stops, run the same command again: it resumes.
+
 ## 5. Bring the results back, then stop the machine
 
 ```bash
