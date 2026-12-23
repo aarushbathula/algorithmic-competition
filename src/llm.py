@@ -1,23 +1,23 @@
-"""LLM client: pluggable provider + on-disk cache that doubles as the call log.
+"""LLM client with an on-disk cache that is also the call log.
 
-Every call is stored as results/cache/<key[:2]>/<key>.json with the full
-request (system + user prompt), the response text, token usage and latency.
-The key is a SHA-256 of the request, which includes a per-call seed, so
-re-running a run replays it exactly and different seeds never share a reply.
+Each call is stored as results/cache/<key[:2]>/<key>.json, where the key is the
+SHA-256 of the request. The request includes a per-call seed, so rerunning a run
+replays its replies and different seeds never share one.
 
-Providers:
-  anthropic  Anthropic Messages API (needs ANTHROPIC_API_KEY)
-  openai     any OpenAI-compatible /chat/completions server: vLLM, Ollama,
-             hosted APIs. Uses only the standard library.
+The "openai" provider works with any OpenAI-compatible server, including vLLM.
+The "anthropic" provider needs ANTHROPIC_API_KEY.
 """
 import hashlib
+import http.client
 import json
 import os
 import time
 import urllib.error
 import urllib.request
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 
 def call_key(request):
@@ -25,7 +25,6 @@ def call_key(request):
 
 
 def seed_int(*parts):
-    """Deterministic 31-bit seed from any parts (used for per-call sampling seeds)."""
     return int(hashlib.sha256(":".join(map(str, parts)).encode()).hexdigest()[:8], 16) & 0x7FFFFFFF
 
 
@@ -54,7 +53,7 @@ class LLM:
                "latency_s": time.time() - t0,
                "time": datetime.now(timezone.utc).isoformat()}
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")
+        tmp = path.with_suffix(f".{uuid.uuid4().hex}.tmp")
         tmp.write_text(json.dumps(rec))
         tmp.replace(path)
         return {**rec, "cached": False}
@@ -73,8 +72,9 @@ def _anthropic():
     client = anthropic.Anthropic(max_retries=8)
 
     def call(req):
-        kwargs = dict(model=req["model"], system=req["system"], max_tokens=req["max_tokens"],
-                      messages=[{"role": "user", "content": req["user"]}], **req["extra_body"])
+        kwargs: dict[str, Any] = dict(
+            model=req["model"], system=req["system"], max_tokens=req["max_tokens"],
+            messages=[{"role": "user", "content": req["user"]}], **req["extra_body"])
         if req["temperature"] is not None:
             kwargs["temperature"] = req["temperature"]
         msg = client.messages.create(**kwargs)
@@ -100,13 +100,15 @@ def _openai_compatible(base_url, api_key_env=None, retries=8):
         if req["temperature"] is not None:
             body["temperature"] = req["temperature"]
         data = json.dumps(body).encode()
+        out = {}
         for attempt in range(retries):
             try:
                 r = urllib.request.Request(url, data=data, headers=headers)
                 with urllib.request.urlopen(r, timeout=600) as resp:
                     out = json.loads(resp.read())
                 break
-            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            except (urllib.error.URLError, TimeoutError, ConnectionError,
+                    http.client.HTTPException) as e:
                 code = getattr(e, "code", None)
                 if code is not None and code < 500 and code != 429 or attempt == retries - 1:
                     raise

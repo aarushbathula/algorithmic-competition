@@ -1,7 +1,10 @@
+import http.client
+import io
 import json
 import subprocess
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -10,7 +13,7 @@ import yaml
 
 from src.agents import LLMPricingAgent, build_prompt, parse_reply
 from src.env import Market
-from src.llm import LLM
+from src.llm import LLM, make_provider
 from src.runner import run
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,7 +21,6 @@ PN = Market().nash_price()[0]
 
 
 def fake_llm(tmp_path, reply):
-    """LLM whose provider is a Python function; records every request it gets."""
     sent = []
 
     def call(req):
@@ -45,7 +47,6 @@ def test_prompt_shows_only_allowed_information():
     p = build_prompt(obs, "my plan", 1.0, 100)
     assert "Period 3." in p and "my plan" in p
     assert "2 | 1.60 | 0.380 | 0.230 | 1.75" in p
-    # window truncates history
     p1 = build_prompt(obs, "", 1.0, 1)
     assert "1 | 1.50" not in p1 and "the last 1 periods" in p1
 
@@ -54,11 +55,43 @@ def test_cache_replays_without_calling(tmp_path):
     llm, sent = fake_llm(tmp_path, lambda r, n: f"<price>{1 + n / 10}</price>")
     a = llm.complete("s", "u", 1)
     b = llm.complete("s", "u", 1)
-    c = llm.complete("s", "u", 2)  # different seed -> new call
+    c = llm.complete("s", "u", 2)
     assert len(sent) == 2 and a["response"] == b["response"] != c["response"]
     assert b["cached"] and not a["cached"]
     rec = json.loads(next((tmp_path / "cache").rglob(a["key"] + ".json")).read_text())
     assert rec["request"]["user"] == "u" and rec["request"]["system"] == "s"
+
+
+def test_identical_simultaneous_requests(tmp_path):
+    barrier = threading.Barrier(2)
+
+    def call(req):
+        barrier.wait()
+        return "<price>1.5</price>", {}
+    llm = LLM("fake", "m", cache_dir=tmp_path, call_fn=call)
+    with ThreadPoolExecutor(2) as pool:
+        replies = list(pool.map(lambda _: llm.complete("s", "u", 1)["response"], range(2)))
+    assert replies == ["<price>1.5</price>"] * 2
+
+
+def test_truncated_http_response_is_retried(monkeypatch):
+    class Response(io.BytesIO):
+        def read(self, *args):
+            if len(attempts) == 1:
+                raise http.client.IncompleteRead(b"")
+            return super().read(*args)
+
+    attempts = []
+
+    def urlopen(*args, **kwargs):
+        attempts.append(1)
+        return Response(b'{"choices": [{"message": {"content": "ok"}}]}')
+    monkeypatch.setattr("src.llm.urllib.request.urlopen", urlopen)
+    monkeypatch.setattr("src.llm.time.sleep", lambda s: None)
+    request = {"model": "m", "max_tokens": 1, "seed": 1, "system": "", "user": "",
+               "extra_body": {}, "temperature": None}
+    assert make_provider("openai", "http://x")(request)[0] == "ok"
+    assert len(attempts) == 2
 
 
 def test_agent_notes_persist_and_retry_then_fallback(tmp_path):
@@ -75,12 +108,12 @@ def test_agent_notes_persist_and_retry_then_fallback(tmp_path):
     assert out["price"] == 1.8 and agent.notes == "note 1" and not out["fallback"]
     obs1 = {"period": 1, "own_price": [1.8], "own_quantity": [0.4], "own_profit": [0.3],
             "rival_price": [1.7]}
-    out = agent.act(obs1)  # first attempt garbage, retry succeeds
+    out = agent.act(obs1)
     assert len(out["calls"]) == 2 and out["price"] == 1.8 and agent.notes == "note 3"
-    assert "note 1" in sent[1]["user"]  # previous notes were shown
+    assert "note 1" in sent[1]["user"]
     obs2 = {"period": 2, "own_price": [1.8, 1.65], "own_quantity": [0.4, 0.45],
             "own_profit": [0.3, 0.29], "rival_price": [1.7, 1.7]}
-    out = agent.act(obs2)  # all attempts fail -> repeat last price, keep notes
+    out = agent.act(obs2)
     assert out["fallback"] and out["price"] == 1.65 and len(out["calls"]) == 3
     assert agent.notes == "note 3"
 
@@ -95,11 +128,8 @@ def test_llm_run_resumes_identically(tmp_path):
     run(agents(), 5, tmp_path / "b.jsonl")
     resumed = run(agents(), 12, tmp_path / "b.jsonl")
     assert strip(full) == strip(resumed)
-    # the two firms make distinct calls (different per-call seeds)
     assert full[3]["agent_out"][0]["calls"] != full[3]["agent_out"][1]["calls"]
 
-
-# --- end-to-end against a mock OpenAI-compatible server (stands in for vLLM) ---
 
 class MockVLLM(BaseHTTPRequestHandler):
     requests = []
@@ -120,7 +150,7 @@ class MockVLLM(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def log_message(self, *a):
+    def log_message(self, format, *args):
         pass
 
 
@@ -154,7 +184,6 @@ def test_end_to_end_cli_against_mock_vllm(tmp_path, mock_server):
     assert MockVLLM.requests[0]["path"] == "/v1/chat/completions"
     assert b["model"] == "test-model" and "seed" in b and b["temperature"] == 1.0
 
-    # Re-running replays from cache and logs: no new server calls.
     out2 = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True)
     assert out2.returncode == 0 and len(MockVLLM.requests) == 24
 
@@ -169,7 +198,6 @@ def test_end_to_end_cli_against_mock_vllm(tmp_path, mock_server):
     assert r["projection_phase2_all_cells"]["runs"] == 75
     assert "gpu_usd_phase2" in r
 
-    # Phase 2 cell with the punishment fork: 3 periods + 1 forced + 20 free.
     n0 = len(MockVLLM.requests)
     cmd2 = [sys.executable, "-m", "src.run", "configs/team_full_same.yaml",
             "--backend", "configs/backend_test.yaml", "--seeds", "0", "--periods", "3",
