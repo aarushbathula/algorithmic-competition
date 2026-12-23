@@ -1,6 +1,5 @@
 git_commit: 18ede5b
 throughput_artifact: results/runs/vllm/throughput/throughput_summary.json
-throughput_claim: C-420abbaf9fe1
 included: [team_none_same, team_full_same]
 excluded_in_preregistered_order: [control_cheaptalk, team_none_diff, team_full_diff]
 reason: >-
