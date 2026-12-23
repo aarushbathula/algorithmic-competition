@@ -88,6 +88,12 @@ managers' replies. The cache of raw API calls is not in the repository.
 - `analysis/`: results, sample size and cost scripts
 - `configs/`: one file per condition, the shared `base.yaml`, and the LLM backends
 
+## Use of AI
+
+I used Claude Code to help write and review the code, analysis and documentation.
+The research question, design decisions and conclusions are mine, and I ran the LLM
+experiments myself.
+
 ## References
 
 - Calvano, Calzolari, Denicolò and Pastorello (2020). Artificial intelligence,
