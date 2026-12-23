@@ -374,3 +374,26 @@ temperature 1.0, as the smoke run's server log shows. Phases 1 and 2 used the
 same vLLM version and model revision with no recorded override, so the same
 defaults are presumed to have applied. Nothing is changed. The smoke run had no
 fallbacks or empty memos, and the sample stays at 100 runs per cell.
+
+### 2026-12-23, before publication: what was not done
+
+This entry changes no analysis rule.
+
+- **Opening-price experiment.** The main runs were not done because of compute
+  cost. The design and analysis code stay in the repository.
+- **Memo coding.** The registered coding of analyst memos was not done.
+- **Model freeze.** No amendment froze model X before Phase 2, as the design
+  required. The `meta.json` of each condition records the model that was used.
+- **Punishment fork.** The forced best response was above firm 1's previous price
+  in 7 of 15 forks without memos and 1 of 15 with memos. Those forks contain no
+  price cut and cannot test punishment.
+- **Call cache.** The cache of raw API calls and the logs of the Phase 2 and
+  opening-price smoke runs are not in the repository. The per-period logs reproduce the reported
+  results, but individual calls cannot be replayed.
+- **Scope file.** An identifier from a private package was removed from
+  `phase2_scope.yaml`. Nothing else in that file changed.
+- **Analysis code.** `analysis/phase2_results.py` replaces the notebooks
+  `analysis/phase1_qwen_a100.ipynb` and `analysis/phase2_qwen_a100.ipynb`, which
+  needed a private package. They remain in the git history at commit `2a1fc9c`. The
+  script uses its own random draws, so its interval for H1 is -0.39 to +0.77 with
+  p = 0.51, against -0.38 to +0.77 with p = 0.53 in the notebook.
