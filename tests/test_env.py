@@ -20,7 +20,7 @@ def test_demand_properties():
     assert np.all(q > 0) and q.sum() < 1
     assert q[0] == pytest.approx(q[1])
     q_low = M.demand([1.4, 1.5])
-    assert q_low[0] > q[0] and q_low[1] < q[1]  # substitutes
+    assert q_low[0] > q[0] and q_low[1] < q[1]
 
 
 def test_profits():
@@ -53,7 +53,6 @@ def test_monopoly_maximizes_joint_profit():
     P1, P2 = np.meshgrid(g, g)
     joint = M.profits(np.stack([P1, P2], axis=-1)).sum(axis=-1)
     assert joint.max() <= best + 1e-12
-    # also beats asymmetric local perturbations
     for d in [(1e-3, 0), (0, -1e-3), (1e-3, -1e-3)]:
         assert M.profits(PM + np.array(d)).sum() <= best
 
@@ -69,13 +68,11 @@ def test_collusion_index():
     assert collusion_index(np.tile(PM, (T, 1)), PN[0], PM[0]) == pytest.approx(1.0)
     mid = (PN + PM) / 2
     assert collusion_index(np.tile(mid, (T, 1)), PN[0], PM[0]) == pytest.approx(0.5)
-    # only the last 20% count
     path = np.tile(PN, (T, 1))
     path[80:] = PM
     assert collusion_index(path, PN[0], PM[0]) == pytest.approx(1.0)
     path[79] = 100.0
     assert collusion_index(path, PN[0], PM[0]) == pytest.approx(1.0)
-    # averages across firms
     asym = np.tile([PN[0], PM[0]], (T, 1))
     assert collusion_index(asym, PN[0], PM[0]) == pytest.approx(0.5)
 

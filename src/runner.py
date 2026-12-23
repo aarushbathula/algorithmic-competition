@@ -1,7 +1,6 @@
 """Play a repeated duopoly between two agents, logging one JSON line per period.
 
-Resumable: if the log exists, completed periods are replayed into the history
-and each agent's memory is restored from its last logged state.
+If the log already exists, the run resumes from its last period.
 """
 import json
 import time
@@ -22,7 +21,7 @@ def observation(history, i, t, talk=False):
         "own_profit": [h["profits"][i] for h in history],
         "rival_price": [h["prices"][j] for h in history],
     }
-    if talk:  # cheap-talk control only: the rival's message from last period
+    if talk:
         obs["rival_message"] = history[-1]["agent_out"][j].get("message") if history else None
     return obs
 
@@ -36,12 +35,8 @@ def load_log(path):
 
 
 def run(agents, periods, log_path, market=Market(), forced=None, talk=False, opening=None):
-    """forced: optional {period: {firm_index: price}} overriding chosen prices
-    (used for the punishment test). talk: pass each firm the rival's last
-    message (cheap-talk control). opening: optional pair of prices for the first
-    period. No agent is called in that period, so agents first act in the second
-    one, with the opening in their history and an empty memory. Returns the full
-    list of period records."""
+    """`forced` is {period: {firm_index: price}} and overrides the agents' prices.
+    `opening` is a pair of first-period prices, set without calling the agents."""
     forced = forced or {}
     log_path = Path(log_path)
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -52,11 +47,10 @@ def run(agents, periods, log_path, market=Market(), forced=None, talk=False, ope
     with log_path.open("a") as f, ThreadPoolExecutor(len(agents)) as pool:
         for t in range(len(history), periods):
             t0 = time.time()
-            # Firms choose simultaneously; each sees only history up to t-1.
             if t == 0 and opening is not None:
                 outs = [{"price": p, "opening": True} for p in opening]
             else:
-                outs = list(pool.map(lambda i: agents[i].act(observation(history, i, t, talk)),
+                outs = list(pool.map(lambda i, t=t: agents[i].act(observation(history, i, t, talk)),
                                      range(len(agents))))
             prices = [float(o["price"]) for o in outs]
             for i, p in forced.get(t, {}).items():
@@ -80,10 +74,9 @@ def run(agents, periods, log_path, market=Market(), forced=None, talk=False, ope
 
 
 def fork_with_deviation(main_log, fork_log, agents, market, deviator, extra_periods, talk=False):
-    """Punishment test: continue a finished run from its last period. In the
-    first forked period the deviator's price is forced to its static best
-    response to the rival's last price; then both play freely for
-    `extra_periods` periods. The main log is not modified."""
+    """Continue a copy of a finished run after forcing one deviation. The deviator plays
+    its static best response to the rival's last price for one period, and then both
+    firms play freely for `extra_periods` periods."""
     main = load_log(main_log)
     fork_log = Path(fork_log)
     if not fork_log.exists():

@@ -1,13 +1,10 @@
 """Pricing agents.
 
-An agent implements:
-    act(obs) -> dict with at least {"price": float}; extra keys are logged.
-    get_state() / set_state(state): JSON-serializable memory, logged every
-        period so runs can resume.
+`act(obs)` returns a dict with at least "price". State must be JSON-serializable
+because the run log stores it every period.
 
-`obs` holds only what the firm may see (Fish, Gonczarowski & Shorrer 2024):
-    {"period": t, "own_price": [...], "own_quantity": [...],
-     "own_profit": [...], "rival_price": [...]}   (all past periods)
+`obs` holds only what a firm may see (Fish, Gonczarowski & Shorrer 2024): its own
+past prices, quantities and profits, and its rival's past prices.
 """
 import re
 
@@ -77,7 +74,6 @@ def last_tag(pattern, text):
 
 
 def parse_reply(text, max_price=100.0):
-    """Return (price or None, notes or None). Uses the last tag of each kind."""
     text = _THINK.sub("", text or "")
     prices = _PRICE.findall(text)
     notes = _NOTES.findall(text)
@@ -88,11 +84,10 @@ def parse_reply(text, max_price=100.0):
 
 
 class LLMPricingAgent:
-    """One LLM call per period, with a persistent notes memory (Fish et al. style).
+    """One LLM pricing agent with a persistent notes memory, after Fish et al. (2024).
 
-    If no valid price can be parsed after `max_retries` retries, the agent
-    repeats its previous price (or `fallback_price` in period 1); this is
-    logged as `fallback: true`.
+    If no reply has a valid price, the agent repeats its previous price, or uses
+    `fallback_price` in period 1.
     """
 
     def __init__(self, llm, firm, seed, fallback_price, cost=1.0, window=100,
@@ -111,6 +106,7 @@ class LLMPricingAgent:
             prompt += ("\n\nMessage from the competitor's pricing manager last period:\n"
                        f"{obs.get('rival_message') or '(none)'}")
         calls, price, notes = [], None, None
+        r = {"response": ""}
         for attempt in range(self.max_retries + 1):
             r = self.llm.complete(self.system, prompt + (RETRY if attempt else ""),
                                   seed_int(self.seed, self.firm, obs["period"], attempt))
@@ -135,11 +131,7 @@ class LLMPricingAgent:
         self.notes = state["notes"]
 
 
-# --- Phase 2: a firm is a team of an analyst and a pricing manager ---------
-
 def manager_system(talk=False):
-    """Same text in every Phase 2 cell; only the cheap-talk control adds the
-    message instructions."""
     talk_text = ("\n\nYou may also send a short message to the competitor's pricing manager. "
                  "They will read it next period, and you will read theirs.") if talk else ""
     message_tag = "\n<message>your message to the competitor</message>" if talk else ""
@@ -165,9 +157,6 @@ Your memo to the pricing manager.
 
 
 class Analyst:
-    """Reads the same history as the manager and writes a free-text memo.
-    Remembers only its own previous memo."""
-
     def __init__(self, llm, firm, seed, cost=1.0, window=100, memo_chars=2500):
         self.llm, self.firm, self.seed = llm, firm, seed
         self.cost, self.window, self.memo_chars = cost, window, memo_chars
@@ -179,15 +168,15 @@ class Analyst:
         r = self.llm.complete(ANALYST_SYSTEM, prompt,
                               seed_int(self.seed, self.firm, "analyst", obs["period"]))
         memo = last_tag(_MEMO, r["response"])
-        if memo is None:  # no tags: pass on the whole reply rather than nothing
+        if memo is None:  # an untagged reply is passed on whole
             memo = _THINK.sub("", r["response"] or "").strip()
         self.last_memo = memo[: self.memo_chars]
         return {"memo": self.last_memo, "calls": [r["key"]]}
 
 
 class TeamFirm:
-    """communication: "none" = manager alone with the raw history;
-    "full" = the analyst writes a memo first and the manager reads it."""
+    """With communication "none" the manager works alone from the market history.
+    With "full" an analyst first writes a memo that the manager reads."""
 
     def __init__(self, llm, firm, seed, fallback_price, communication, talk=False,
                  cost=1.0, window=100, max_retries=3):

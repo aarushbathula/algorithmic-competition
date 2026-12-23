@@ -68,7 +68,7 @@ def test_analysis_recovers_known_effects():
     assert r["primary"]["verdict"] == "memos raise prices" and r["primary"]["permutation_p"] < 0.001
     assert r["secondary"]["opening_effect"]["estimate"] == pytest.approx(0.5, abs=0.1)
     r = oe.analyse(fake_rows(memo=0.0, opening=0.5, interaction=0.4))
-    assert r["primary"]["estimate"] == pytest.approx(0.2, abs=0.1)  # average over openings
+    assert r["primary"]["estimate"] == pytest.approx(0.2, abs=0.1)
     assert r["secondary"]["interaction"]["estimate"] == pytest.approx(0.4, abs=0.2)
 
 

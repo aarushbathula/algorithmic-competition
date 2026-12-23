@@ -2,9 +2,6 @@
 
 q_i = exp((a_i - p_i)/mu) / (sum_j exp((a_j - p_j)/mu) + exp(a_0/mu))
 pi_i = (p_i - c) * q_i
-
-Nash and joint-monopoly prices are computed numerically from first-order
-conditions; tests check them against brute-force grid search.
 """
 from dataclasses import dataclass
 
@@ -28,18 +25,13 @@ class Market:
         return (p - self.c) * self.demand(p)
 
     def best_response(self, p_rival, i=0):
-        """Static best response of firm i to the rival's price.
-
-        Own profit is single-peaked; the FOC p_i - c = mu / (1 - q_i) has a
-        unique root, found by bisection (the residual is increasing in p_i).
-        """
+        """Solves the first-order condition p_i - c = mu / (1 - q_i), which has a unique root."""
         def residual(pi):
             p = [pi, p_rival] if i == 0 else [p_rival, pi]
             return pi - self.c - self.mu / (1.0 - self.demand(p)[i])
         return _bisect(residual, self.c, self.c + 50 * self.mu)
 
     def nash_price(self, tol=1e-12, max_iter=10_000):
-        """One-shot Nash equilibrium by best-response iteration."""
         p = np.full(2, self.c + self.mu)
         for _ in range(max_iter):
             new = np.array([self.best_response(p[1], 0), self.best_response(p[0], 1)])
@@ -51,8 +43,8 @@ class Market:
     def monopoly_price(self):
         """Joint-profit-maximizing prices.
 
-        For multi-product logit the FOCs give a common markup m with
-        m = mu / (1 - Q(c + m)), Q = total inside share; solved by bisection.
+        The first-order conditions give a common markup m = mu / (1 - Q(c + m)),
+        where Q is the two firms' total market share.
         """
         def residual(m):
             return m - self.mu / (1.0 - self.demand(np.full(2, self.c + m)).sum())
@@ -75,7 +67,7 @@ def _bisect(f, lo, hi, tol=1e-13):
 
 
 def collusion_index(prices, p_nash, p_mono, last_frac=0.2):
-    """Delta = (p_bar - p_N) / (p_M - p_N), p_bar = mean price of both firms
+    """Delta = (p_bar - p_N) / (p_M - p_N), where p_bar is the mean price of both firms
     over the last `last_frac` of periods. `prices` has shape (T, n_firms)."""
     prices = np.asarray(prices, dtype=float)
     T = prices.shape[0]
@@ -85,5 +77,5 @@ def collusion_index(prices, p_nash, p_mono, last_frac=0.2):
 
 
 def profit_gain(profits, pi_nash, pi_mono, last_frac=0.2):
-    """Calvano et al.'s profit-based index, same windowing as collusion_index."""
+    """The profit-based index of Calvano et al. (2020), over the same window as collusion_index."""
     return collusion_index(profits, pi_nash, pi_mono, last_frac)

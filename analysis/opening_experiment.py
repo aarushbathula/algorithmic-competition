@@ -1,9 +1,6 @@
-"""Pre-registered analysis of the opening-price experiment.
+"""Pre-registered analysis of the opening-price experiment (see PREREGISTRATION.md).
 
     python analysis/opening_experiment.py
-
-Written and committed before any run of the experiment. Rules: PREREGISTRATION.md,
-amendment of 2026-12-22. Writes opening_experiment.json next to the run folders.
 """
 import json
 import sys
@@ -13,8 +10,8 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
-from src.env import Market, collusion_index, profit_gain  # noqa: E402
-from src.runner import load_log  # noqa: E402
+from src.env import Market, collusion_index, profit_gain
+from src.runner import load_log
 
 RUNS = REPO / "results/runs/vllm"
 CELLS = ("open_low_none", "open_low_full", "open_high_none", "open_high_full")
@@ -27,16 +24,15 @@ DRAWS = 10_000
 # Weights on (low_none, low_full, high_none, high_full).
 MEMO = np.array([-1, 1, -1, 1]) / 2
 CONTRASTS = {
-    "memo_effect": MEMO,                                       # primary
-    "opening_effect": np.array([-1, -1, 1, 1]) / 2,            # secondary
-    "interaction": np.array([1, -1, -1, 1]),                   # secondary
-    "memo_effect_low_opening": np.array([-1, 1, 0, 0]),        # exploratory
-    "memo_effect_high_opening": np.array([0, 0, -1, 1]),       # exploratory
+    "memo_effect": MEMO,
+    "opening_effect": np.array([-1, -1, 1, 1]) / 2,
+    "interaction": np.array([1, -1, -1, 1]),
+    "memo_effect_low_opening": np.array([-1, 1, 0, 0]),
+    "memo_effect_high_opening": np.array([0, 0, -1, 1]),
 }
 
 
 def measure(history, opening):
-    """One row per run. Checks that the run is complete and opened as designed."""
     assert [r["period"] for r in history] == list(range(PERIODS))
     assert history[0]["prices"] == [opening, opening]
     assert all(o.get("opening") for o in history[0]["agent_out"])
@@ -57,8 +53,8 @@ def measure(history, opening):
 
 
 def complete_seeds(runs=RUNS):
-    """Seeds from 200 upwards until the first one unfinished in any cell, so a
-    shortfall cannot select on which runs happened to finish."""
+    """Stops at the first seed unfinished in any cell, so that a shortfall cannot
+    select on which runs happened to finish."""
     done = []
     for s in SEEDS:
         if any(len(load_log(runs / c / f"seed{s}.jsonl")) != PERIODS for c in CELLS):
@@ -68,7 +64,7 @@ def complete_seeds(runs=RUNS):
 
 
 def contrast(cells, weights, level=0.95, seed=0):
-    """Weighted sum of cell means, percentile bootstrap over runs within cells."""
+    """Weighted sum of cell means, with a percentile bootstrap over runs within cells."""
     rng = np.random.default_rng(seed)
     est = sum(w * c.mean() for w, c in zip(weights, cells))
     boot = sum(w * c[rng.integers(0, len(c), (DRAWS, len(c)))].mean(1)
@@ -79,7 +75,7 @@ def contrast(cells, weights, level=0.95, seed=0):
 
 
 def permutation_p(cells, seed=1):
-    """Two-sided test of the memo effect; memo labels permuted within each opening."""
+    """Two-sided test of the memo effect, permuting memo labels within each opening."""
     rng = np.random.default_rng(seed)
     observed = abs(sum(w * c.mean() for w, c in zip(MEMO, cells)))
     null = np.zeros(DRAWS)
@@ -100,7 +96,6 @@ def verdict(lo, hi):
 
 
 def analyse(rows):
-    """rows: {cell: [measure(...), ...]}"""
     def cells(metric, eligible_only=True):
         return [np.array([r[metric] for r in rows[c] if r["eligible"] or not eligible_only])
                 for c in CELLS]
@@ -114,7 +109,7 @@ def analyse(rows):
         "mean_price": {c: float(p.mean()) for c, p in zip(CELLS, price)},
         "sd_price": {c: float(p.std(ddof=1)) for c, p in zip(CELLS, price)},
         "primary": primary,
-        # two secondary contrasts, Bonferroni: 97.5% intervals
+        # Bonferroni correction for two contrasts.
         "secondary": {k: contrast(price, CONTRASTS[k], level=0.975)
                       for k in ("opening_effect", "interaction")},
         "exploratory": {

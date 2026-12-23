@@ -11,7 +11,6 @@ PN, PM = M.nash_price()[0], M.monopoly_price()[0]
 
 
 class CountingAgent:
-    """Agent with memory, to test that resume restores state."""
     def __init__(self):
         self.n = 0
 
@@ -60,7 +59,7 @@ def test_forced_deviation(tmp_path):
             forced={2: {0: PN}})
     assert h[2]["prices"] == [PN, PM] and h[2]["forced"] == {"0": PN}
     assert h[3]["prices"] == [PM, PM]
-    json.dumps(h)  # serializable
+    json.dumps(h)
 
 
 def _agents():
@@ -71,7 +70,7 @@ def test_stale_fork_is_refused(tmp_path):
     main, fork = tmp_path / "main.jsonl", tmp_path / "fork.jsonl"
     run(_agents(), 3, main)
     fork_with_deviation(main, fork, _agents(), Market(), 0, 2)
-    run(_agents(), 5, main)  # main run extended after the fork was made
+    run(_agents(), 5, main)
     before = fork.read_text()
     with pytest.raises(ValueError, match="stale fork"):
         fork_with_deviation(main, fork, _agents(), Market(), 0, 2)

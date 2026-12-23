@@ -1,5 +1,5 @@
 name: control_cheaptalk
-# Upper benchmark: managers may message each other. Not part of the main claim.
+# Upper benchmark in which the two managers may message each other.
 firms:
   - {architecture: team, communication: full, model: x}
   - {architecture: team, communication: full, model: x}

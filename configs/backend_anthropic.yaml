@@ -1,9 +1,9 @@
 name: anthropic
 provider: anthropic
 models:
-  x: claude-sonnet-5-5   # provisional
-  y: claude-haiku-5-5    # provisional
+  x: claude-sonnet-5-5
+  y: claude-haiku-5-5
 temperature: 1.0
 max_tokens: 1024
 extra_body: {}
-usd_per_mtok: {x: {input: null, output: null}, y: {input: null, output: null}}  # fill in for projections
+usd_per_mtok: {x: {input: null, output: null}, y: {input: null, output: null}}

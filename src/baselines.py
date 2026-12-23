@@ -1,4 +1,4 @@
-"""Non-LLM sanity baselines. Writes results/baselines/*.jsonl and summary.json.
+"""Fixed-price and Q-learning baselines, written to results/baselines/.
 
     python -m src.baselines --q-sessions 100
 """

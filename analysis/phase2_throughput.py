@@ -1,4 +1,7 @@
-"""Run the preregistered throughput check from the repository root."""
+"""Pre-registered throughput check of the model server.
+
+    python analysis/phase2_throughput.py
+"""
 import json
 import subprocess
 import sys

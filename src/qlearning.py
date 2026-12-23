@@ -1,10 +1,12 @@
-"""Q-learning duopoly, following Calvano et al. (2020) baseline:
-m=15 prices on [p_N - xi*(p_M-p_N), p_M + xi*(p_M-p_N)], xi=0.1, one-period
-memory (state = last pair of actions), alpha=0.15, beta=4e-6 (eps_t = exp(-beta t)),
-delta=0.95, Q initialised to the discounted payoff against a uniformly random
-rival, convergence when both greedy policies are unchanged for 100,000 periods.
+"""Q-learning duopoly with the baseline parameters of Calvano et al. (2020).
 
-Plain Python lists in the inner loop: much faster than scalar numpy indexing.
+There are m=15 prices on [p_N - xi*(p_M-p_N), p_M + xi*(p_M-p_N)] with xi=0.1. The
+state is the last pair of prices. Exploration is eps_t = exp(-beta*t), alpha=0.15,
+beta=4e-6 and delta=0.95. Q starts at the discounted payoff against a uniformly
+random rival. A session has converged when both greedy policies are unchanged for
+100,000 periods.
+
+The inner loop uses Python lists because scalar numpy indexing is much slower.
 """
 import math
 import random
@@ -59,7 +61,6 @@ def run_session(seed, market=Market(), m=15, xi=0.1, alpha=0.15, beta=4e-6,
         s = s2
         t += 1
 
-    # Greedy play from the final state.
     path_p, path_pi = [], []
     for _ in range(eval_periods):
         a0, a1 = greedy[0][s], greedy[1][s]

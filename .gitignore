@@ -2,7 +2,7 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
 .DS_Store
 .env
-# Every prompt/response; large. Publish as a release asset, not in git.
 results/cache/

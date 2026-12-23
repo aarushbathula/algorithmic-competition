@@ -2,10 +2,8 @@
 
     python analysis/pilot_report.py results/runs/vllm/pilot --backend configs/backend_vllm.yaml
 
-Reads the run logs and the cached call records (tokens, latency) and writes
-<run dir>/pilot_report.json. Projections assume every Phase 2 call costs about
-as much as a single-agent call at the same history length; that is a stated
-approximation, to be checked against the first Phase 2 run.
+The projection assumes that every Phase 2 call costs as much as a single-agent call
+at the same history length.
 """
 import argparse
 import json
@@ -14,8 +12,8 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-# Calls per period, and sequential LLM steps per period (analyst -> manager).
-CELLS = {  # name: (calls_per_period, sequential_steps)
+# (LLM calls per period, sequential LLM steps per period)
+CELLS = {
     "single_agent": (2, 1),
     "team_none_same": (2, 1), "team_none_diff": (2, 1),
     "team_full_same": (4, 2), "team_full_diff": (4, 2),
@@ -32,24 +30,25 @@ def load(run_dir, cache_dir):
             periods.append({"t": r["period"], "wall_s": r["wall_s"],
                             "fallback": sum(o.get("fallback", False) for o in r["agent_out"])})
             for o in r["agent_out"]:
-                keys = o.get("analyst_calls", []) + o["calls"]
+                analyst_calls = o.get("analyst_calls", [])
+                keys = analyst_calls + o["calls"]
                 for i, key in enumerate(keys):
                     c = json.loads((Path(cache_dir) / key[:2] / f"{key}.json").read_text())
-                    calls.append({"t": r["period"], "retry": i > len(o.get("analyst_calls", [])), "latency_s": c["latency_s"],
+                    calls.append({"t": r["period"], "retry": i > len(analyst_calls),
+                                  "latency_s": c["latency_s"],
                                   "in": c["usage"]["input_tokens"],
                                   "out": c["usage"]["output_tokens"]})
     return calls, periods
 
 
 def cell_design(cell):
-    """(runs, periods) for a cell: its own config overrides configs/base.yaml."""
     cfg = yaml.safe_load(Path("configs/base.yaml").read_text())
     cfg.update(yaml.safe_load(Path(f"configs/{cell}.yaml").read_text()))
     return len(cfg["seeds"]), cfg["periods"]
 
 
 def project(fit_in, mean_out, fit_wall, window, extra_periods):
-    """Totals for each cell, from linear fits in history length h = min(t, window)."""
+    """The fits are linear in history length h = min(t, window)."""
     res = {}
     for cell, (cpp, steps) in CELLS.items():
         runs, periods = cell_design(cell)

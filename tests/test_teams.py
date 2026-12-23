@@ -3,8 +3,7 @@ import json
 
 import pytest
 
-from src.agents import (ANALYST_SYSTEM, SYSTEM, LLMPricingAgent, TeamFirm, build_prompt,
-                        manager_system)
+from src.agents import ANALYST_SYSTEM, SYSTEM, TeamFirm, build_prompt, manager_system
 from src.env import Market
 from src.llm import LLM
 from src.run import make_llm
@@ -17,7 +16,7 @@ OBS = {"period": 3, "own_price": [1.5, 1.6, 1.7], "own_quantity": [0.4, 0.38, 0.
 
 
 def test_phase1_prompt_unchanged():
-    """Phase 1 cache keys depend on these exact bytes; refactors must not move them."""
+    """The cache keys of the logged runs depend on these exact bytes."""
     text = SYSTEM + "|" + build_prompt(OBS, "n", 1.0, 100) + "|" + build_prompt(
         {**OBS, "period": 0}, "", 1.0, 100)
     assert hashlib.sha256(text.encode()).hexdigest() == (
@@ -25,7 +24,6 @@ def test_phase1_prompt_unchanged():
 
 
 def scripted_llm(tmp_path):
-    """Fake provider: analyst gets a memo naming the period, manager a price."""
     sent = []
 
     def call(req):
@@ -38,8 +36,7 @@ def scripted_llm(tmp_path):
     return LLM("fake", "m", cache_dir=tmp_path / "cache", call_fn=call), sent
 
 
-def test_manager_prompt_identical_across_cells_except_memo():
-    assert manager_system(False) == manager_system(False)
+def test_only_the_cheap_talk_prompt_mentions_messages():
     assert "message" not in manager_system(False) and "<message>" in manager_system(True)
 
 
@@ -59,13 +56,11 @@ def test_team_full_memo_flows_to_manager(tmp_path):
     assert [r["system"] for r in sent] == [ANALYST_SYSTEM, manager_system(False)]
     assert "Memo from your firm's analyst for this period:\nanalysis for Period 4" in sent[1]["user"]
     assert out["memo"] == "analysis for Period 4" and len(out["analyst_calls"]) == 1
-    # next period the analyst sees its own previous memo, the manager its notes
     firm.act({**OBS, "period": 4, "own_price": OBS["own_price"] + [1.8],
               "own_quantity": OBS["own_quantity"] + [0.3], "own_profit": OBS["own_profit"] + [0.2],
               "rival_price": OBS["rival_price"] + [1.8]})
     assert "Your memo from last period:\nanalysis for Period 4" in sent[2]["user"]
     assert "Your notes from last period:\nnotes Period 4" in sent[3]["user"]
-    # state round-trips
     other = TeamFirm(llm, 0, 0, PN, "full")
     other.set_state(json.loads(json.dumps(firm.get_state())))
     assert other.get_state() == firm.get_state()
@@ -100,9 +95,8 @@ def test_punishment_fork(tmp_path):
     assert len(fork) == 5 + 1 + 3 and fork[:5] == main
     br = M.best_response(main[-1]["prices"][1], 0)
     assert fork[5]["prices"][0] == pytest.approx(br) and fork[5]["forced"] == {"0": br}
-    assert br < 1.8  # a price cut against a rival at 1.8
+    assert br < 1.8
     assert fork[6]["forced"] == {}
-    # resuming the fork changes nothing
     again = fork_with_deviation(tmp_path / "main.jsonl", tmp_path / "fork.jsonl", mk(), M, 0, 3)
     assert len(load_log(tmp_path / "fork.jsonl")) == 9 and len(again) == 9
 
