@@ -366,3 +366,11 @@ The SDs come from 15 runs each and are themselves uncertain.
    total effect of memos in Phase 2 is the opening effect plus what is measured
    here.
 4. *Other openings or models.* Two symmetric openings, one model.
+
+### 2026-12-23, after the smoke run and before any main run
+
+vLLM applies the model's default top_p = 0.8 and top_k = 20 alongside
+temperature 1.0, as the smoke run's server log shows. Phases 1 and 2 used the
+same vLLM version and model revision with no recorded override, so the same
+defaults are presumed to have applied. Nothing is changed. The smoke run had no
+fallbacks or empty memos, and the sample stays at 100 runs per cell.
