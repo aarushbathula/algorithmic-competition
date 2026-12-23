@@ -3,15 +3,15 @@
     python -m src.run configs/single_agent.yaml --backend configs/backend_vllm.yaml \
         --seeds 0 --periods 50 --tag pilot
 
-Logs go to results/runs/<backend>/<tag or treatment>/seed<k>.jsonl, with a
-meta.json next to them recording the resolved config and git commit.
-Re-running the same command resumes from the logs (and the LLM cache).
+Logs go to results/runs/<backend>/<tag or treatment>/seed<k>.jsonl.
+Rerunning the same command resumes from the logs and the LLM cache.
 """
 import argparse
 import json
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import yaml
@@ -33,7 +33,6 @@ def make_llm(backend, model_slot, cache_dir="results/cache"):
     model = backend["models"][model_slot]
     if not model:
         raise ValueError(f"backend has no model for slot {model_slot!r}")
-    # A slot may have its own server (two models on one or two GPUs).
     base_url = (backend.get("base_urls") or {}).get(model_slot) or backend.get("base_url")
     return LLM(backend["provider"], model, cache_dir=cache_dir,
                temperature=backend.get("temperature"), max_tokens=backend["max_tokens"],
@@ -46,8 +45,9 @@ def make_agents(cfg, market, seed, cache_dir="results/cache"):
     agents = []
     for i, firm in enumerate(cfg["firms"]):
         llm = make_llm(cfg["backend"], firm["model"], cache_dir)
-        common = dict(firm=i, seed=seed, fallback_price=p_nash, cost=market.c,
-                      window=cfg["history_shown"], max_retries=cfg["max_parse_retries"])
+        common: dict[str, Any] = dict(
+            firm=i, seed=seed, fallback_price=p_nash, cost=market.c,
+            window=cfg["history_shown"], max_retries=cfg["max_parse_retries"])
         if firm["architecture"] == "single":
             agents.append(LLMPricingAgent(llm, **common))
         elif firm["architecture"] == "team":
@@ -62,10 +62,9 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 def git_state():
-    """Commit and dirty flag of this repo, or (None, None) if git is unavailable."""
     try:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
-        # Outputs under results/ do not count: a run writes there while others start.
+        # results/ is excluded because other runs may be writing there.
         dirty = bool(subprocess.check_output(
             ["git", "status", "--porcelain", "--", ".", ":!results"], cwd=REPO, text=True).strip())
     except (OSError, subprocess.CalledProcessError):
@@ -74,12 +73,29 @@ def git_state():
 
 
 def meta_path(out):
-    """meta.json is written once; a resume writes meta.1.json, meta.2.json, ..."""
     path, n = out / "meta.json", 0
     while path.exists():
         n += 1
         path = out / f"meta.{n}.json"
     return path
+
+
+def check_same_design(out, cfg):
+    """Refuse to add to a folder whose runs used a different design."""
+    path = out / "meta.json"
+    if not path.exists():
+        return
+    old = json.loads(path.read_text())["config"]
+    changed = [k for k in ("market", "firms", "cross_firm_talk", "opening_prices", "history_shown",
+                           "max_parse_retries", "punishment")
+               if old.get(k) != cfg.get(k)]
+    changed += [k for k in ("provider", "temperature", "max_tokens", "extra_body")
+                if old["backend"].get(k) != cfg["backend"].get(k)]
+    slots = {firm["model"] for firm in cfg["firms"]}
+    if any(old["backend"]["models"].get(s) != cfg["backend"]["models"].get(s) for s in slots):
+        changed.append("models")
+    if changed:
+        raise SystemExit(f"{out} holds runs with different {', '.join(changed)}; use another --tag")
 
 
 def main():
@@ -103,6 +119,7 @@ def main():
     commit, dirty = git_state()
     if cfg.get("require_clean") and dirty is not False:
         raise SystemExit("commit all code, config and pre-registration changes before this run")
+    check_same_design(out, cfg)
     out.mkdir(parents=True, exist_ok=True)
     meta_path(out).write_text(json.dumps(
         {"config": cfg, "seeds": seeds, "periods": periods, "git_commit": commit, "git_dirty": dirty},
@@ -116,7 +133,6 @@ def main():
                 opening=cfg.get("opening_prices"))
         if args.punish:
             pun = cfg["punishment"]
-            # fresh agents: their memory is restored from the copied log
             fork_with_deviation(log, out / "punish" / f"seed{seed}.jsonl",
                                 make_agents(cfg, market, seed), market,
                                 pun["deviator"], pun["extra_periods"], talk)
@@ -125,7 +141,7 @@ def main():
     p_n, p_m = market.nash_price()[0], market.monopoly_price()[0]
     pi_n, pi_m = market.profits([p_n, p_n])[0], market.profits([p_m, p_m])[0]
     w = cfg["delta_window"]
-    with ThreadPoolExecutor(args.workers or len(seeds)) as pool:  # seeds in parallel
+    with ThreadPoolExecutor(args.workers or len(seeds)) as pool:
         for seed, h in pool.map(one, seeds):
             fb = sum(o.get("fallback", False) for r in h for o in r["agent_out"])
             empty = sum(o.get("memo") == "" for r in h for o in r["agent_out"])
