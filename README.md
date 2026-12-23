@@ -42,7 +42,7 @@ With the Anthropic API instead (needs `ANTHROPIC_API_KEY`):
 - `src/env.py`: demand, profits, Nash/monopoly prices, collusion index
 - `src/runner.py`: resumable repeated-game loop, one JSONL line per period
 - `src/agents.py`: agent interface, LLM pricing agent and its prompt
-- `src/llm.py`: provider (Anthropic or OpenAI-compatible, Qwe/DeepSeek) with on-disk call cache
+- `src/llm.py`: provider (Anthropic or OpenAI-compatible) with on-disk call cache
 - `src/run.py`: run a treatment config; `analysis/pilot_report.py`: cost projection
 - `src/qlearning.py`, `src/baselines.py`: non-LLM sanity baselines
 - `configs/`: one YAML per treatment, plus `base.yaml`
