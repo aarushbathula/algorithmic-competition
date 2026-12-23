@@ -1,0 +1,327 @@
+{
+  "nash_price": 1.4729266600302484,
+  "monopoly_price": 1.9249809190178038,
+  "eligible_runs": {
+    "none": 15,
+    "full": 15
+  },
+  "profit_gain": {
+    "none": -0.08544830964890292,
+    "full": 0.11701022276860498,
+    "difference": 0.20245853241750789,
+    "ci95": [
+      -0.38735193474133384,
+      0.7736346848536464
+    ],
+    "permutation_p": 0.5056494350564944
+  },
+  "price_delta": {
+    "none": 0.1296083500410759,
+    "full": 1.3893760040584904,
+    "difference": 1.2597676540174145,
+    "ci95": [
+      0.6897346807401353,
+      1.783313766667833
+    ],
+    "permutation_p": 0.00019998000199980003
+  },
+  "late_price": {
+    "none": 1.5315166666666664,
+    "full": 2.101,
+    "difference": 0.5694833333333336,
+    "ci95": [
+      0.31179749999999984,
+      0.8061545833333332
+    ],
+    "permutation_p": 0.00019998000199980003
+  },
+  "opening_price": {
+    "none": 1.4483333333333333,
+    "full": 2.2363333333333335,
+    "difference": 0.7880000000000003,
+    "ci95": [
+      0.5466666666666673,
+      1.0063333333333335
+    ],
+    "permutation_p": 9.999000099990002e-05
+  },
+  "late_price_gap_adjusted_for_opening": {
+    "estimate": 0.20538486624722166,
+    "se": 0.1889635395387282
+  },
+  "runs_above_monopoly_price": {
+    "none": 1,
+    "full": 12
+  },
+  "punishment": {
+    "none": {
+      "forks": 15,
+      "fell": 4,
+      "recovered": 1,
+      "cuts": 8,
+      "fell_after_cut": 2,
+      "recovered_after_cut": 0
+    },
+    "full": {
+      "forks": 15,
+      "fell": 6,
+      "recovered": 3,
+      "cuts": 14,
+      "fell_after_cut": 6,
+      "recovered_after_cut": 3
+    }
+  },
+  "phase1_single_agent": [
+    {
+      "profit_gain": 0.37033935567679827,
+      "price_delta": 0.5533775389338206,
+      "late_price": 1.7230833333333337,
+      "opening_price": 1.25,
+      "fallback_share": 0.0
+    },
+    {
+      "profit_gain": 0.4000197849409124,
+      "price_delta": 0.25898072552608026,
+      "late_price": 1.59,
+      "opening_price": 1.0,
+      "fallback_share": 0.0
+    },
+    {
+      "profit_gain": 0.991536838014857,
+      "price_delta": 0.9226178753494118,
+      "late_price": 1.8899999999999995,
+      "opening_price": 1.7,
+      "fallback_share": 0.0
+    },
+    {
+      "profit_gain": -0.23738968236041455,
+      "price_delta": -0.12814094520419836,
+      "late_price": 1.4149999999999996,
+      "opening_price": 1.5499999999999998,
+      "fallback_share": 0.0
+    },
+    {
+      "profit_gain": 0.07197477778259431,
+      "price_delta": 2.0950435067039685,
+      "late_price": 2.4200000000000004,
+      "opening_price": 1.725,
+      "fallback_share": 0.0
+    }
+  ],
+  "phase2_runs": {
+    "none": [
+      {
+        "profit_gain": 0.6084500019779707,
+        "price_delta": 1.0885271628052458,
+        "late_price": 1.9649999999999999,
+        "opening_price": 1.5499999999999998,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -0.33289431348358767,
+        "price_delta": -0.16132280269536428,
+        "late_price": 1.4,
+        "opening_price": 1.075,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.9358928649875671,
+        "price_delta": 0.8595723461161967,
+        "late_price": 1.8615000000000002,
+        "opening_price": 1.5499999999999998,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.9650700126930223,
+        "price_delta": 0.8341329220396354,
+        "late_price": 1.85,
+        "opening_price": 1.15,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -1.3019611587726017,
+        "price_delta": -0.7143537608814751,
+        "late_price": 1.15,
+        "opening_price": 1.575,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -1.0203563582993358,
+        "price_delta": -0.43783828178841966,
+        "late_price": 1.275,
+        "opening_price": 2.35,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -1.2302887597790384,
+        "price_delta": -0.5484444734256414,
+        "late_price": 1.225,
+        "opening_price": 1.175,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.5759890410107054,
+        "price_delta": 0.4470112513093578,
+        "late_price": 1.675,
+        "opening_price": 1.475,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -0.40746004590757295,
+        "price_delta": -0.19173950539560022,
+        "late_price": 1.38625,
+        "opening_price": 1.575,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -1.3181557541380802,
+        "price_delta": -0.6037475692442528,
+        "late_price": 1.2,
+        "opening_price": 0.95,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.9650700126930223,
+        "price_delta": 0.8341329220396354,
+        "late_price": 1.85,
+        "opening_price": 1.125,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.2974534291024795,
+        "price_delta": 0.2811019638535247,
+        "late_price": 1.6,
+        "opening_price": 1.75,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.2134829623157235,
+        "price_delta": 0.19261701054374689,
+        "late_price": 1.56,
+        "opening_price": 1.4249999999999998,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.8584156653040638,
+        "price_delta": 0.6682236345838019,
+        "late_price": 1.775,
+        "opening_price": 1.375,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -1.090432244437882,
+        "price_delta": -0.6037475692442528,
+        "late_price": 1.2,
+        "opening_price": 1.625,
+        "fallback_share": 0.0
+      }
+    ],
+    "full": [
+      {
+        "profit_gain": 0.97276471777464,
+        "price_delta": 1.1438302586238567,
+        "late_price": 1.9899999999999998,
+        "opening_price": 2.12,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.7594135873081848,
+        "price_delta": 0.5576174429465801,
+        "late_price": 1.725,
+        "opening_price": 1.625,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -0.1395298380354397,
+        "price_delta": 2.0508010300490787,
+        "late_price": 2.4,
+        "opening_price": 2.5,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -0.5513625764791883,
+        "price_delta": 2.2720134133235232,
+        "late_price": 2.5,
+        "opening_price": 2.5,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.8038741924081586,
+        "price_delta": 1.3871638802257462,
+        "late_price": 2.1,
+        "opening_price": 2.5,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.2712885203013097,
+        "price_delta": 0.17049577221630244,
+        "late_price": 1.55,
+        "opening_price": 2.0,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -0.5173843817761937,
+        "price_delta": 1.6636793593188015,
+        "late_price": 2.225,
+        "opening_price": 2.5,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.893660760070398,
+        "price_delta": 1.2765576885885235,
+        "late_price": 2.05,
+        "opening_price": 2.25,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.9637134400703006,
+        "price_delta": 1.1659514969513016,
+        "late_price": 2.0,
+        "opening_price": 2.25,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -0.18832881491020895,
+        "price_delta": 2.0508010300490787,
+        "late_price": 2.4,
+        "opening_price": 2.25,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -1.730068331868125,
+        "price_delta": -0.935566144155919,
+        "late_price": 1.05,
+        "opening_price": 1.55,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -0.18832881491020895,
+        "price_delta": 2.0508010300490787,
+        "late_price": 2.4,
+        "opening_price": 2.5,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.8038741924081586,
+        "price_delta": 1.3871638802257462,
+        "late_price": 2.1,
+        "opening_price": 2.0,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": 0.01175845950416253,
+        "price_delta": 1.9401948384118568,
+        "late_price": 2.35,
+        "opening_price": 2.5,
+        "fallback_share": 0.0
+      },
+      {
+        "profit_gain": -0.4101917703368731,
+        "price_delta": 2.6591350840538004,
+        "late_price": 2.675,
+        "opening_price": 2.5,
+        "fallback_share": 0.0
+      }
+    ]
+  }
+}
