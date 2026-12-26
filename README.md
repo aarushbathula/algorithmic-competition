@@ -1,7 +1,7 @@
 # Do analyst memos make LLM pricing agents collude?
 
 Two firms set prices against each other for 100 periods. An LLM manager sets
-each firm's price. In half of the runs, a second LLM in the same firm studies
+each firm's price. In half of the runs, a second LLM within the same firm studies
 the market and writes the manager a memo every period. The two firms never
 communicate. The question is whether communication inside each firm raises
 prices between the firms.
